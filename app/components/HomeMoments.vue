@@ -8,16 +8,16 @@ const moments = computed(() => [
     title: t('home.momentCity'),
   },
   {
-    src: '/landing/madrid-alcala.jpg',
-    title: t('home.momentLandmark'),
-  },
-  {
     src: '/landing/madrid-retiro.jpg',
     title: t('home.momentPark'),
   },
   {
-    src: '/landing/madrid-metropolis-night.jpg',
+    src: '/landing/4torres.jpeg',
     title: t('home.momentNight'),
+  },
+  {
+    src: '/landing/Wanda.jpeg',
+    title: t('home.momentLandmark'),
   },
 ])
 </script>

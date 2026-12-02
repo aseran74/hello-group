@@ -22,17 +22,40 @@ const bookingUrl = computed(() =>
   bookingUrlForHouse(slug.value, locale.value, house.value?.booking_url),
 )
 
+/** Hello Madrid Feria: mostrar 3 apartamentos (no habitaciones) solo en front. */
+const isMadridFeria = computed(() => /feria|ifema/i.test(slug.value))
+
+const displayDescription = computed(() =>
+  isMadridFeria.value ? t('homes.feriaDescription') : (house.value?.description || ''),
+)
+
+const displayUnitsLabel = computed(() =>
+  isMadridFeria.value ? t('homes.apartments') : t('homes.specBedrooms'),
+)
+
+const displayUnitsValue = computed(() => {
+  const n = house.value?.bedrooms ?? 0
+  return isMadridFeria.value
+    ? t('homes.apartmentsCount', { n })
+    : t('homes.bedrooms', { n })
+})
+
+const displayActivities = computed(() => house.value?.activities || [])
+
 const specs = computed(() => {
   const h = house.value!
-  return [
+  const rows = [
     { label: t('homes.specType'), value: h.property_type },
     { label: t('homes.specSize'), value: h.size_m2 ? `${h.size_m2} m²` : '—' },
-    { label: t('homes.specBedrooms'), value: t('homes.bedrooms', { n: h.bedrooms }) },
+    { label: displayUnitsLabel.value, value: displayUnitsValue.value },
     { label: t('homes.specBathrooms'), value: t('homes.bathrooms', { n: h.bathrooms }) },
     { label: t('homes.specGuests'), value: t('homes.capacity', { n: h.capacity }) },
-    { label: t('homes.specGarage'), value: h.garage ? t('homes.garageYes') : t('homes.garageNo') },
-    { label: t('homes.specPrice'), value: h.price_label },
   ]
+  if (h.garage) {
+    rows.push({ label: t('homes.specGarage'), value: t('homes.garageYes') })
+  }
+  rows.push({ label: t('homes.specPrice'), value: h.price_label })
+  return rows
 })
 
 const mapLink = computed(() => {
@@ -71,7 +94,7 @@ async function shareListing() {
 
 useSeoMeta({
   title: () => `${house.value?.name || ''} · Hello Group`,
-  description: () => house.value?.description || '',
+  description: () => displayDescription.value,
 })
 </script>
 
@@ -211,7 +234,7 @@ useSeoMeta({
               {{ t('homes.description') }}
             </h2>
             <p class="mt-4 max-w-2xl text-lg leading-relaxed text-mute">
-              {{ house.description }}
+              {{ displayDescription }}
             </p>
           </div>
 
@@ -265,7 +288,7 @@ useSeoMeta({
             </div>
           </div>
 
-          <div v-if="house.rooms.length">
+          <div v-if="house.rooms.length && !isMadridFeria">
             <h2 class="font-display text-2xl font-bold tracking-tight text-ink">
               {{ t('homes.rooms') }}
             </h2>
@@ -352,14 +375,62 @@ useSeoMeta({
             </ul>
           </div>
 
-          <div v-if="house.activities.length">
+          <div v-if="displayActivities.length || isMadridFeria">
             <h2 class="font-display text-2xl font-bold tracking-tight text-ink">
               {{ t('homes.nearbyServices') }}
             </h2>
             <p class="mt-2 text-sm text-mute">{{ t('homes.nearbyServicesSub') }}</p>
-            <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+
+            <div
+              v-if="isMadridFeria"
+              class="mt-5 rounded-2xl border border-line bg-paper-elevated px-5 py-5"
+            >
+              <div class="flex items-start gap-3">
+                <img
+                  src="/brand/metro-madrid.svg"
+                  alt="Metro de Madrid"
+                  class="h-12 w-12 shrink-0 rounded-xl"
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  decoding="async"
+                >
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-display text-xl font-bold tracking-tight text-ink md:text-2xl">
+                    {{ t('homes.feriaMetroTitle') }}
+                  </h3>
+                  <p class="mt-2 text-base leading-relaxed text-mute md:text-lg">
+                    {{ t('homes.feriaMetroStops') }}
+                  </p>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <a
+                      href="https://www.metromadrid.es/es/linea/linea-4#estacion-419"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold text-white transition duration-200 hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CF7700]"
+                      style="background-color: #CF7700"
+                      :aria-label="t('homes.feriaMetroSanLorenzoAria')"
+                    >
+                      {{ t('homes.feriaMetroSanLorenzo') }}
+                    </a>
+                    <a
+                      href="https://www.metromadrid.es/es/linea/linea-8#estacion-418"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold text-white transition duration-200 hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EBA6C9]"
+                      style="background-color: #EBA6C9"
+                      :aria-label="t('homes.feriaMetroMarCristalAria')"
+                    >
+                      {{ t('homes.feriaMetroMarCristal') }}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <ul v-if="displayActivities.length" class="mt-5 grid gap-3 sm:grid-cols-2">
               <li
-                v-for="item in house.activities"
+                v-for="item in displayActivities"
                 :key="`${item.key}-${item.label}`"
                 class="flex items-start gap-3 rounded-2xl border border-line bg-paper-elevated px-4 py-4 text-ink"
               >
@@ -383,7 +454,7 @@ useSeoMeta({
             <p class="mt-2 text-sm text-mute">
               {{ house.size_m2 ? `${house.size_m2} m²` : '' }}
               <template v-if="house.size_m2"> · </template>
-              {{ t('homes.bedrooms', { n: house.bedrooms }) }}
+              {{ displayUnitsValue }}
               <template v-if="house.garage"> · {{ t('homes.garageYes') }}</template>
             </p>
             <NuxtLink
