@@ -1,6 +1,10 @@
 export function useNeonDataFlag() {
   const config = useRuntimeConfig()
-  return config.public.useNeonData === true || config.public.useNeonData === 'true'
+  const v = config.public.useNeonData
+  if (v === false || v === 'false') return false
+  if (v === true || v === 'true') return true
+  // Empty = auto (server decides via DATABASE_URL). Treat as available for UI.
+  return true
 }
 
 export function useNeonAdminFlag() {

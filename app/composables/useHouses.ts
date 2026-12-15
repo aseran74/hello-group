@@ -108,16 +108,16 @@ export function useHouses() {
   const { locale } = useI18n()
 
   async function fetchFromNeon(opts: { publishedOnly?: boolean; id?: string; slug?: string } = {}) {
-    if (!useNeonDataFlag()) return null
+    // Always try the Nitro API first. Server enables it when DATABASE_URL is set.
     try {
       const rows = await $fetch<Record<string, unknown>[]>('/api/houses', {
         query: {
           published: opts.publishedOnly === false ? 'false' : 'true',
-          id: opts.id,
-          slug: opts.slug,
+          id: opts.id || undefined,
+          slug: opts.slug || undefined,
         },
       })
-      if (!rows?.length) return opts.id || opts.slug ? [] : []
+      if (!Array.isArray(rows)) return null
       return rows.map(normalizeHouse)
     }
     catch {
@@ -150,7 +150,7 @@ export function useHouses() {
 
   async function fetchRemote(opts: { publishedOnly?: boolean; id?: string; slug?: string } = {}) {
     const neon = await fetchFromNeon(opts)
-    if (neon) return neon
+    if (neon !== null) return neon
     return fetchFromInsforge(opts)
   }
 

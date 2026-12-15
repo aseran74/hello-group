@@ -95,15 +95,15 @@ export function useFaqs() {
   const error = ref<string | null>(null)
 
   async function fetchFromNeon(opts: { publishedOnly?: boolean; id?: string } = {}) {
-    if (!useNeonDataFlag()) return null
     try {
       const rows = await $fetch<Record<string, unknown>[]>('/api/faqs', {
         query: {
           published: opts.publishedOnly === false ? 'false' : 'true',
-          id: opts.id,
+          id: opts.id || undefined,
         },
       })
-      return (rows || []).map(normalizeFaq)
+      if (!Array.isArray(rows)) return null
+      return rows.map(normalizeFaq)
     }
     catch {
       return null
@@ -130,7 +130,7 @@ export function useFaqs() {
 
   async function fetchRemote(opts: { publishedOnly?: boolean; id?: string } = {}) {
     const neon = await fetchFromNeon(opts)
-    if (neon) return neon
+    if (neon !== null) return neon
     return fetchFromInsforge(opts)
   }
 

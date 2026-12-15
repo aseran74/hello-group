@@ -66,7 +66,8 @@ export default defineNuxtConfig({
       insforgeUrl: process.env.NUXT_PUBLIC_INSFORGE_URL || '',
       insforgeAnonKey: process.env.NUXT_PUBLIC_INSFORGE_ANON_KEY || '',
       googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '',
-      useNeonData: process.env.NUXT_PUBLIC_USE_NEON_DATA || 'false',
+      // Server enables Neon catalog when DATABASE_URL is set; these flags only force on/off.
+      useNeonData: process.env.NUXT_PUBLIC_USE_NEON_DATA || '',
       useNeonAdmin: process.env.NUXT_PUBLIC_USE_NEON_ADMIN || 'false',
     },
   },
