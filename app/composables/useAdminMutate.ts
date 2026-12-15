@@ -18,7 +18,7 @@ export function useAdminMutate() {
     const token = await ensureAccessToken()
     const res = await $fetch<{ data: T[] }>('/api/admin/mutate', {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: token && token !== 'neon-session' ? { Authorization: `Bearer ${token}` } : undefined,
       body: input,
     })
     return Array.isArray(res?.data) ? res.data : []

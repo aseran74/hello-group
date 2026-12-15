@@ -40,7 +40,16 @@ const displayUnitsValue = computed(() => {
     : t('homes.bedrooms', { n })
 })
 
-const displayActivities = computed(() => house.value?.activities || [])
+const displayActivities = computed(() => {
+  const list = house.value?.activities || []
+  if (!isMadridFeria.value) return list
+  const seen = new Set<string>()
+  return list.filter((item) => {
+    if (seen.has(item.key)) return false
+    seen.add(item.key)
+    return true
+  })
+})
 
 const specs = computed(() => {
   const h = house.value!

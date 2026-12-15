@@ -7,7 +7,7 @@ definePageMeta({
 })
 
 const { t } = useI18n()
-const { fetchRawFaqs, togglePublished, deleteFaq, error, hasInsforgeConfig } = useFaqs()
+const { fetchRawFaqs, togglePublished, deleteFaq, error, hasBackendConfig } = useFaqs()
 
 const { data: faqs, refresh, pending } = await useAsyncData('admin-faqs', () => fetchRawFaqs())
 
@@ -65,15 +65,15 @@ async function copyMessage(faq: Faq) {
 
     <p
       class="mt-5 border px-4 py-3 text-sm"
-      :class="hasInsforgeConfig()
+      :class="hasBackendConfig()
         ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
         : 'border-amber-200 bg-amber-50 text-amber-950'"
     >
-      <template v-if="hasInsforgeConfig()">
-        InsForge conectado · los cambios se reflejan en /faq.
+      <template v-if="hasBackendConfig()">
+        Backend conectado · los cambios se reflejan en /faq.
       </template>
       <template v-else>
-        Falta configurar InsForge; se muestran datos locales de respaldo.
+        Falta configurar Neon o InsForge; se muestran datos locales de respaldo.
       </template>
     </p>
 

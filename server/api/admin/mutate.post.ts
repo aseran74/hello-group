@@ -1,4 +1,7 @@
-import { getInsforgeAdmin, requireAdminUser } from '../../utils/insforge-admin'
+import { requireAdminUser } from '../../utils/admin-guard'
+import { getInsforgeAdmin } from '../../utils/insforge-admin'
+import { neonMutate } from '../../utils/neon-mutate'
+import { useNeonAdmin, useNeonData } from '../../utils/flags'
 
 const ALLOWED_TABLES = new Set([
   'houses',
@@ -7,6 +10,7 @@ const ALLOWED_TABLES = new Set([
   'room_images',
   'apartments',
   'apartment_images',
+  'faqs',
 ])
 
 type MutateBody = {
@@ -29,6 +33,16 @@ export default defineEventHandler(async (event) => {
   }
   if (op !== 'insert' && op !== 'update' && op !== 'delete') {
     throw createError({ statusCode: 400, statusMessage: 'Operación no válida' })
+  }
+
+  if (useNeonAdmin() || useNeonData()) {
+    const data = await neonMutate({
+      table,
+      op,
+      values: body.values,
+      match: body.match,
+    })
+    return { data }
   }
 
   const admin = getInsforgeAdmin()

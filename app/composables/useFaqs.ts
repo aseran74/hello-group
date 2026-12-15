@@ -94,6 +94,22 @@ export function useFaqs() {
   const message = ref<string | null>(null)
   const error = ref<string | null>(null)
 
+  async function fetchFromNeon(opts: { publishedOnly?: boolean; id?: string } = {}) {
+    if (!useNeonDataFlag()) return null
+    try {
+      const rows = await $fetch<Record<string, unknown>[]>('/api/faqs', {
+        query: {
+          published: opts.publishedOnly === false ? 'false' : 'true',
+          id: opts.id,
+        },
+      })
+      return (rows || []).map(normalizeFaq)
+    }
+    catch {
+      return null
+    }
+  }
+
   async function fetchFromInsforge(opts: { publishedOnly?: boolean; id?: string } = {}) {
     if (!hasInsforgeConfig()) return null
 
@@ -112,9 +128,15 @@ export function useFaqs() {
     }
   }
 
+  async function fetchRemote(opts: { publishedOnly?: boolean; id?: string } = {}) {
+    const neon = await fetchFromNeon(opts)
+    if (neon) return neon
+    return fetchFromInsforge(opts)
+  }
+
   async function fetchFaqs(opts: { publishedOnly?: boolean } = {}) {
     const publishedOnly = opts.publishedOnly ?? true
-    const remote = await fetchFromInsforge({ publishedOnly })
+    const remote = await fetchRemote({ publishedOnly })
     const list = remote ?? SEED_FAQS.filter((faq) => (publishedOnly ? faq.published : true))
     return list
       .slice()
@@ -123,13 +145,13 @@ export function useFaqs() {
   }
 
   async function fetchRawFaqs() {
-    const remote = await fetchFromInsforge({ publishedOnly: false })
+    const remote = await fetchRemote({ publishedOnly: false })
     if (remote) return remote.slice().sort((a, b) => a.sort_order - b.sort_order)
     return SEED_FAQS.slice().sort((a, b) => a.sort_order - b.sort_order)
   }
 
   async function fetchRawFaq(id: string) {
-    const remote = await fetchFromInsforge({ id, publishedOnly: false })
+    const remote = await fetchRemote({ id, publishedOnly: false })
     if (remote?.[0]) return remote[0]
     return SEED_FAQS.find((faq) => faq.id === id) || null
   }
@@ -139,39 +161,35 @@ export function useFaqs() {
     message.value = null
     error.value = null
     try {
-      const client = useInsforge()
       const payload = formPayload(form)
       if (!payload.slug || !payload.title_es || !payload.message_es) {
         error.value = 'Slug, título (ES) y mensaje (ES) son obligatorios'
         return null
       }
 
+      const { adminInsert, adminUpdate } = useAdminMutate()
       if (id) {
-        const { data, error: err } = await client.database
-          .from('faqs')
-          .update(payload)
-          .eq('id', id)
-          .select('*')
-          .single()
-        if (err) {
-          error.value = err.message || 'Error al guardar'
+        const rows = await adminUpdate('faqs', payload, { column: 'id', value: id })
+        if (!rows[0]) {
+          error.value = 'Error al guardar'
           return null
         }
         message.value = 'Guardado'
-        return normalizeFaq(data as Record<string, unknown>)
+        return normalizeFaq(rows[0] as Record<string, unknown>)
       }
 
-      const { data, error: err } = await client.database
-        .from('faqs')
-        .insert([payload])
-        .select('*')
-        .single()
-      if (err) {
-        error.value = err.message || 'Error al crear'
+      const rows = await adminInsert('faqs', [payload])
+      if (!rows[0]) {
+        error.value = 'Error al crear'
         return null
       }
       message.value = 'Creada'
-      return normalizeFaq(data as Record<string, unknown>)
+      return normalizeFaq(rows[0] as Record<string, unknown>)
+    }
+    catch (e: unknown) {
+      const err = e as { message?: string }
+      error.value = err.message || 'Error al guardar'
+      return null
     }
     finally {
       saving.value = false
@@ -180,29 +198,34 @@ export function useFaqs() {
 
   async function togglePublished(faq: Faq) {
     error.value = null
-    const client = useInsforge()
-    const { data, error: err } = await client.database
-      .from('faqs')
-      .update({ published: !faq.published })
-      .eq('id', faq.id)
-      .select('*')
-      .single()
-    if (err) {
+    try {
+      const { adminUpdate } = useAdminMutate()
+      const rows = await adminUpdate('faqs', { published: !faq.published }, { column: 'id', value: faq.id })
+      if (!rows[0]) {
+        error.value = 'No se pudo actualizar'
+        return null
+      }
+      return normalizeFaq(rows[0] as Record<string, unknown>)
+    }
+    catch (e: unknown) {
+      const err = e as { message?: string }
       error.value = err.message || 'No se pudo actualizar'
       return null
     }
-    return normalizeFaq(data as Record<string, unknown>)
   }
 
   async function deleteFaq(id: string) {
     error.value = null
-    const client = useInsforge()
-    const { error: err } = await client.database.from('faqs').delete().eq('id', id)
-    if (err) {
+    try {
+      const { adminDelete } = useAdminMutate()
+      await adminDelete('faqs', { column: 'id', value: id })
+      return true
+    }
+    catch (e: unknown) {
+      const err = e as { message?: string }
       error.value = err.message || 'No se pudo eliminar'
       return false
     }
-    return true
   }
 
   return {
@@ -218,5 +241,6 @@ export function useFaqs() {
     faqToForm,
     emptyFaqForm,
     hasInsforgeConfig,
+    hasBackendConfig,
   }
 }

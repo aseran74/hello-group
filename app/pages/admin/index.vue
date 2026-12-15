@@ -7,7 +7,7 @@ definePageMeta({
 })
 
 const { t } = useI18n()
-const { fetchRawHouses, hasInsforgeConfig } = useHouses()
+const { fetchRawHouses, hasBackendConfig } = useHouses()
 const { togglePublished, error } = useHouseAdmin()
 
 const { data: houses, refresh, pending } = await useAsyncData(
@@ -84,15 +84,15 @@ async function onToggle(house: House) {
 
     <p
       class="mt-5 border px-4 py-3 text-sm"
-      :class="hasInsforgeConfig()
+      :class="hasBackendConfig()
         ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
         : 'border-amber-200 bg-amber-50 text-amber-950'"
     >
-      <template v-if="hasInsforgeConfig()">
-        InsForge conectado · los cambios se reflejan en la web pública.
+      <template v-if="hasBackendConfig()">
+        Backend conectado · los cambios se reflejan en la web pública.
       </template>
       <template v-else>
-        Falta configurar NUXT_PUBLIC_INSFORGE_URL y NUXT_PUBLIC_INSFORGE_ANON_KEY.
+        Falta configurar Neon (DATABASE_URL) o InsForge.
       </template>
     </p>
 

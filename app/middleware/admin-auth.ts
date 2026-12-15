@@ -1,7 +1,7 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   if (to.path.includes('/admin/login')) return
 
-  if (!hasInsforgeConfig()) {
+  if (!hasBackendConfig()) {
     return navigateTo('/admin/login')
   }
 

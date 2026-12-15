@@ -25,6 +25,18 @@ logs
 
 .vercel
 
+# DB dumps / backups / migration artifacts (may contain secrets)
+scripts/Hello Group*
+scripts/**/Hello Group*
+*.dump
+*.backup
+database/*.bak
+database/backups/
+scripts/migrate/.cache/
+scripts/migrate/url-map.json
+scripts/migrate/blob-report.json
+scripts/migrate/downloads/
+
 # InsForge & AI agent skills
 .insforge
 .agent
@@ -39,3 +51,4 @@ logs
 .roo
 .trae
 .windsurf
+.neon

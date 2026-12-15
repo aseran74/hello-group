@@ -6,6 +6,7 @@ export default defineNuxtConfig({
   modules: [
     '@nuxtjs/tailwindcss',
     '@nuxtjs/i18n',
+    'nuxt-auth-utils',
   ],
 
   css: ['~/assets/css/main.css'],
@@ -54,11 +55,19 @@ export default defineNuxtConfig({
     resendApiKey: process.env.RESEND_API_KEY || '',
     adminNotifyEmail: process.env.ADMIN_NOTIFY_EMAIL || '',
     insforgeApiKey: process.env.INSFORGE_API_KEY || '',
+    databaseUrl: process.env.DATABASE_URL || '',
+    awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+    awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+    awsEndpointUrlS3: process.env.AWS_ENDPOINT_URL_S3 || '',
+    awsRegion: process.env.AWS_REGION || 'us-east-2',
+    neonPhotoBucket: process.env.NEON_PHOTO_BUCKET || 'house-photos',
     public: {
       siteName: 'Hello Group',
       insforgeUrl: process.env.NUXT_PUBLIC_INSFORGE_URL || '',
       insforgeAnonKey: process.env.NUXT_PUBLIC_INSFORGE_ANON_KEY || '',
       googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '',
+      useNeonData: process.env.NUXT_PUBLIC_USE_NEON_DATA || 'false',
+      useNeonAdmin: process.env.NUXT_PUBLIC_USE_NEON_ADMIN || 'false',
     },
   },
 

@@ -57,7 +57,7 @@ export function useAdminAuth() {
   }
 
   async function refresh() {
-    if (!hasInsforgeConfig()) {
+    if (!hasBackendConfig()) {
       applySession({ user: null, accessToken: null })
       return null
     }
@@ -79,6 +79,9 @@ export function useAdminAuth() {
 
   async function ensureAccessToken() {
     await ensureSession()
+    if (useNeonAdminFlag()) {
+      return user.value ? 'neon-session' : null
+    }
     if (accessToken.value) return accessToken.value
     if (!user.value) return null
 

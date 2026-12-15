@@ -107,6 +107,24 @@ function normalizeHouse(row: Record<string, unknown>): House {
 export function useHouses() {
   const { locale } = useI18n()
 
+  async function fetchFromNeon(opts: { publishedOnly?: boolean; id?: string; slug?: string } = {}) {
+    if (!useNeonDataFlag()) return null
+    try {
+      const rows = await $fetch<Record<string, unknown>[]>('/api/houses', {
+        query: {
+          published: opts.publishedOnly === false ? 'false' : 'true',
+          id: opts.id,
+          slug: opts.slug,
+        },
+      })
+      if (!rows?.length) return opts.id || opts.slug ? [] : []
+      return rows.map(normalizeHouse)
+    }
+    catch {
+      return null
+    }
+  }
+
   async function fetchFromInsforge(opts: { publishedOnly?: boolean; id?: string; slug?: string } = {}) {
     if (!hasInsforgeConfig()) return null
 
@@ -130,9 +148,15 @@ export function useHouses() {
     }
   }
 
+  async function fetchRemote(opts: { publishedOnly?: boolean; id?: string; slug?: string } = {}) {
+    const neon = await fetchFromNeon(opts)
+    if (neon) return neon
+    return fetchFromInsforge(opts)
+  }
+
   async function fetchHouses(opts: { publishedOnly?: boolean } = {}) {
     const publishedOnly = opts.publishedOnly ?? true
-    const remote = await fetchFromInsforge({ publishedOnly })
+    const remote = await fetchRemote({ publishedOnly })
     const list = remote ?? SEED_HOUSES.filter((h) => (publishedOnly ? h.published : true))
     return list
       .slice()
@@ -141,20 +165,20 @@ export function useHouses() {
   }
 
   async function fetchHouseBySlug(slug: string) {
-    const remote = await fetchFromInsforge({ slug, publishedOnly: true })
+    const remote = await fetchRemote({ slug, publishedOnly: true })
     if (remote?.[0]) return localizeHouse(remote[0], locale.value)
     const found = SEED_HOUSES.find((h) => h.slug === slug && h.published)
     return found ? localizeHouse(found, locale.value) : null
   }
 
   async function fetchRawHouses() {
-    const remote = await fetchFromInsforge({ publishedOnly: false })
+    const remote = await fetchRemote({ publishedOnly: false })
     if (remote) return remote.slice().sort((a, b) => a.sort_order - b.sort_order)
     return SEED_HOUSES.slice().sort((a, b) => a.sort_order - b.sort_order) as House[]
   }
 
   async function fetchRawHouse(id: string) {
-    const remote = await fetchFromInsforge({ id, publishedOnly: false })
+    const remote = await fetchRemote({ id, publishedOnly: false })
     if (remote?.[0]) return remote[0]
     return SEED_HOUSES.find((h) => h.id === id) || null
   }
@@ -165,6 +189,7 @@ export function useHouses() {
     fetchRawHouses,
     fetchRawHouse,
     hasInsforgeConfig,
+    hasBackendConfig,
     /** @deprecated use hasInsforgeConfig */
     hasSupabaseConfig: hasInsforgeConfig,
   }
