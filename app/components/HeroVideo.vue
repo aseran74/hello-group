@@ -17,8 +17,10 @@ const FRAME_SEQUENCE = Array.from({ length: TOTAL_FRAMES }, (_, i) => {
   return `/efecto-apple/frame_${n}.jpg`
 })
 
-/** Altura del runway de scroll en viewports tras el vídeo */
-const SCROLL_HEIGHT_VH = 220
+/** Altura del runway de scroll en viewports tras el vídeo.
+ * Más alto = frames más lentos (sensación de coche en marcha).
+ * ~45vh por transición entre los 10 frames. */
+const SCROLL_HEIGHT_VH = 420
 /** Intro de vídeo: máximo 5s */
 const VIDEO_MAX_MS = 5_000
 const VIDEO_MAX_S = VIDEO_MAX_MS / 1000
