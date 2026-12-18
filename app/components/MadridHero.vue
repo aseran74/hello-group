@@ -1,0 +1,308 @@
+<script setup lang="ts">
+import { madridScenes as scenes } from '~/data/madridHero'
+
+const { locale, t } = useI18n()
+const spanish = computed(() => locale.value === 'es')
+const root = ref<HTMLElement>()
+const photo = ref<HTMLImageElement>()
+const uid = useId()
+const index = ref(0)
+const scene = computed(() => scenes[index.value]!)
+const hovered = ref('')
+const pinned = ref('')
+const full = ref(false)
+const viewportHeight = ref(800)
+const ratio = ref(1.6)
+const hitMaps = new Map<string, CanvasRenderingContext2D>()
+const paths = new Map<string, Path2D>()
+let context: CanvasRenderingContext2D | null
+let observer: ResizeObserver
+let request = 0
+
+// The photo, SVG and pointer all use the same cover crop in source pixels.
+const frame = computed(() => {
+  const { viewBox, focus, baseline, showBase } = scene.value
+  const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
+  const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
+  const h = showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
+  const w = h * ratio.value
+  const left = (width - w) * focus
+  const top = (height - h) * (showBase ? 0.24 : 0.14)
+  const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
+  return {
+    width, height, w, h, left, top, y,
+    size: Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
+    style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
+      left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
+  }
+})
+
+function prepareMaps(item: typeof scene.value) {
+  for (const { hitMap } of item.regions) {
+    if (!hitMap || hitMaps.has(hitMap)) continue
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return
+      ctx.drawImage(img, 0, 0)
+      hitMaps.set(hitMap, ctx)
+    }
+    img.src = hitMap
+  }
+}
+
+function hit(event: PointerEvent) {
+  const rect = photo.value?.getBoundingClientRect()
+  if (!rect || !context) return ''
+  const x = Math.floor((event.clientX - rect.left) * frame.value.width / rect.width)
+  const y = Math.floor((event.clientY - rect.top) * frame.value.height / rect.height)
+  return scene.value.regions.find(({ path, hitMap }) => {
+    const map = hitMap && hitMaps.get(hitMap)
+    if (map) return map.getImageData(x, y, 1, 1).data[0]! > 0
+    if (!paths.has(path)) paths.set(path, new Path2D(path))
+    return context!.isPointInPath(paths.get(path)!, x, y)
+  })?.id ?? ''
+}
+
+const preview = ref(false)
+let timer: number | undefined
+let pointer: PointerEvent | undefined
+
+function stopPreview() {
+  window.clearTimeout(timer)
+  preview.value = false
+}
+
+function trackPointer(event?: PointerEvent) {
+  pointer = event?.pointerType === 'mouse' ? event : undefined
+  hovered.value = pointer ? hit(pointer) : ''
+}
+
+function photoReady(event?: Event) {
+  if (event && event.target !== photo.value) return
+  preloadNext()
+  stopPreview()
+  trackPointer(pointer)
+  if (full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  timer = window.setTimeout(() => {
+    preview.value = true
+    timer = window.setTimeout(stopPreview, 2200)
+  }, 400)
+}
+
+function clearLight() {
+  stopPreview()
+  hovered.value = pinned.value = ''
+  full.value = false
+}
+
+let target = 0
+async function select(next: number) {
+  target = (next + scenes.length) % scenes.length
+  const token = ++request
+  const item = scenes[target]!
+  prepareMaps(item)
+  const img = new Image()
+  img.src = item.src
+  try { await img.decode() }
+  catch { if (token === request) target = index.value; return }
+  if (token !== request) return
+  clearLight()
+  index.value = target
+}
+
+let start: { x: number, y: number } | undefined
+function release(event: PointerEvent) {
+  if (!start || !event.isPrimary) return
+  const dx = event.clientX - start.x
+  const dy = event.clientY - start.y
+  start = undefined
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    select(target + (dx < 0 ? 1 : -1))
+  } else if (Math.hypot(dx, dy) < 12) {
+    stopPreview()
+    const id = hit(event)
+    pinned.value = id === pinned.value ? '' : id
+    full.value = false
+  }
+}
+
+function keyboard(event: KeyboardEvent) {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return
+  if (!root.value || root.value.getBoundingClientRect().bottom < innerHeight / 2) return
+  if (event.target !== document.body && !root.value.contains(event.target as Node)) return
+  if (event.key === 'Escape') clearLight()
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    select(target + (event.key === 'ArrowLeft' ? -1 : 1))
+  }
+}
+
+function preloadNext() {
+  const img = new Image()
+  img.fetchPriority = 'low'
+  img.src = scenes[(index.value + 1) % scenes.length]!.src
+}
+
+onMounted(() => {
+  context = document.createElement('canvas').getContext('2d')
+  prepareMaps(scene.value)
+  observer = new ResizeObserver(([entry]) => {
+    if (!entry?.contentRect.height) return
+    viewportHeight.value = entry.contentRect.height
+    ratio.value = entry.contentRect.width / entry.contentRect.height
+  })
+  observer.observe(root.value!)
+  if (photo.value?.naturalWidth) photoReady()
+  window.addEventListener('keydown', keyboard)
+})
+onBeforeUnmount(() => {
+  request++
+  stopPreview()
+  observer.disconnect()
+  window.removeEventListener('keydown', keyboard)
+})
+</script>
+
+<template>
+  <section ref="root" class="madrid" aria-label="Madrid">
+    <div class="stage" :class="{ over: hovered }"
+      @pointermove="trackPointer($event)"
+      @pointerleave="trackPointer(); start = undefined"
+      @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
+      @pointercancel="start = undefined" @pointerup="release">
+      <Transition name="fade">
+        <div :key="scene.id" class="shot" :class="{ wide: scene.showBase }" :style="frame.style">
+          <img ref="photo" :src="scene.src" alt="" fetchpriority="high" @load="photoReady">
+          <svg :viewBox="scene.viewBox" aria-hidden="true">
+            <defs>
+              <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" y="0" :height="frame.height">
+                <rect :x="frame.left" :width="frame.w" height="100%" fill="white" />
+                <path :d="scene.path" fill="black" />
+              </mask>
+              <clipPath v-for="region in scene.regions" :id="uid + scene.id + region.id" :key="region.id">
+                <path :d="region.path" />
+              </clipPath>
+            </defs>
+            <image v-for="region in scene.regions" :key="region.id" :href="scene.src"
+              width="100%" height="100%"
+              :clip-path="region.hitMap ? undefined : 'url(#' + uid + scene.id + region.id + ')'"
+              :opacity="preview || pinned === region.id || hovered === region.id ? 1 : 0" />
+            <image :href="scene.src" width="100%" height="100%" :opacity="full ? 1 : 0" />
+            <g :mask="'url(#' + uid + scene.id + ')'">
+              <text :x="frame.left + frame.w / 2" :y="frame.y" :font-size="frame.size"
+                :textLength="frame.w * 0.95" lengthAdjust="spacingAndGlyphs" text-anchor="middle"
+                fill="white" stroke="white" stroke-width=".035em" opacity=".26">{{ scene.title }}</text>
+            </g>
+          </svg>
+        </div>
+      </Transition>
+    </div>
+    <div class="welcome">
+      <h1 class="font-display">
+        <span>{{ t('home.welcome') }}</span>
+        <span class="block font-poppins font-black uppercase">Hello <i>Group</i></span>
+      </h1>
+      <a href="#casas" class="btn-primary accommodation">
+        {{ spanish ? 'Ver alojamiento' : 'View accommodation' }}
+      </a>
+    </div>
+    <button v-for="direction in [-1, 1]" :key="direction" type="button"
+      class="arrow" :class="{ next: direction === 1 }"
+      :aria-label="direction === 1
+        ? (spanish ? 'Monumento siguiente' : 'Next landmark')
+        : (spanish ? 'Monumento anterior' : 'Previous landmark')"
+      @click="select(target + direction)">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 5 9 16l11 11" />
+      </svg>
+    </button>
+    <div class="controls">
+      <div aria-live="polite">
+        <h2>{{ scene.name }}</h2>
+        <p>{{ spanish ? 'Madrid, España' : 'Madrid, Spain' }}</p>
+      </div>
+      <nav :aria-label="spanish ? 'Monumentos' : 'Landmarks'">
+        <button v-for="(item, i) in scenes" :key="item.id" :aria-label="item.name"
+          :aria-current="i === index" @click="select(i)">
+          <img :src="item.thumb" alt="">
+        </button>
+      </nav>
+      <button class="color" :aria-pressed="full" @click="stopPreview(); pinned = ''; full = !full">
+        <span />{{ spanish ? 'Color completo' : 'Full color' }}
+      </button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.madrid { position:relative; isolation:isolate; overflow:hidden; width:100vw; max-width:100%; height:120dvh; background:#000; color:white }
+.stage,.stage::after,.shot,.shot img,svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.stage { pointer-events:auto; touch-action:pan-y pinch-zoom; user-select:none }
+.over { cursor:pointer }
+.stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
+.shot img { object-fit:cover; filter:grayscale(1) }
+.wide svg { overflow:visible }
+.wide img,.wide image { mask-image:linear-gradient(to bottom,black 94%,transparent 100%) }
+@media (min-aspect-ratio: 7/5) {
+  .wide img,.wide image {
+    mask-image:linear-gradient(to right,transparent,black 9%,black 91%,transparent),
+      linear-gradient(to bottom,black 94%,transparent);
+    mask-composite:intersect;
+  }
+}
+text { font-family:'Arial Black',Arial,sans-serif; font-weight:1000 }
+image,.fade-enter-active { transition:opacity .75s ease }
+.fade-enter-from { opacity:0 }
+.fade-leave-active { transition:opacity .75s step-end }
+.fade-leave-to { opacity:0 }
+.controls { position:absolute; inset:auto 2.5vw max(5dvh,env(safe-area-inset-bottom)) ; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
+.welcome { position:absolute; left:50%; top:50dvh; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8dvh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
+.welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
+.accommodation { position:absolute; top:calc(100% + clamp(16px,3dvh,32px)); left:50%; transform:translateX(-50%); pointer-events:auto; text-shadow:none }
+.welcome span { display:block }
+.welcome span + span { font-size:.94em; margin-top:.08em }
+@media (prefers-reduced-motion:no-preference) {
+  .welcome span { animation:welcome-in .75s cubic-bezier(.22,1,.36,1) .1s backwards }
+  .welcome span + span { animation-delay:.26s }
+}
+@keyframes welcome-in {
+  from { opacity:0; transform:translateY(.45em) }
+  to { opacity:1; transform:translateY(0) }
+}
+.arrow { position:absolute; top:50dvh; transform:translateY(-50%); left:1.5vw; width:clamp(48px,5vw,76px); aspect-ratio:1; color:white; background:radial-gradient(#0009,transparent 70%) }
+.arrow.next { left:auto; right:1.5vw }
+.arrow svg { inset:20%; width:60%; height:60%; filter:drop-shadow(0 1px 3px #000) }
+.next svg { transform:rotate(180deg) }
+.arrow:hover { background:radial-gradient(#000d,transparent 72%) }
+h2 { font-size:clamp(22px,2.4vw,44px); font-weight:600; letter-spacing:-.045em; line-height:1.15 }
+p { font-size:14px; color:#ddd; margin-top:4px }
+nav,.color { display:flex; gap:8px; align-items:center; pointer-events:auto }
+nav button { width:clamp(58px,6vw,104px); height:clamp(46px,4.2vw,72px); padding:3px }
+nav img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); opacity:.88 }
+nav button[aria-current=true] { outline:1px solid white; outline-offset:-1px }
+nav button:is([aria-current=true],:hover) img { opacity:1; filter:none }
+.color { justify-self:end; min-height:44px; font-size:14px }
+.color span { width:20px; height:20px; border-radius:50%; background:conic-gradient(#ff6565,#ffd870,#77ebbd,#649fff,#c687fa,#ff6565) }
+.color[aria-pressed=true] span { box-shadow:0 0 0 2px black,0 0 0 3px white }
+button:focus-visible { outline:2px solid white!important; outline-offset:4px!important }
+@media(max-width:850px) {
+  .welcome { font-size:min(8.5vw,6dvh,48px) }
+  .controls { grid-template-columns:1fr auto; row-gap:20px }
+  nav { grid-area:2/1/3/3; justify-self:center; gap:1vw }
+  nav button { width:min(17vw,80px); height:min(13vw,60px) }
+  .color,p { font-size:12px }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .welcome { font-size:6dvh }
+  .controls { row-gap:2px; bottom:2dvh }
+  nav button { height:42px }
+}
+@media(prefers-reduced-motion:reduce) {
+  image,.fade-enter-active,.fade-leave-active { transition:none }
+}
+</style>

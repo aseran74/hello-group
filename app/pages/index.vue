@@ -35,7 +35,7 @@ useSeoMeta({
 
 <template>
   <div class="bg-paper">
-    <HeroVideo />
+    <MadridHero />
 
     <section id="casas" class="section-pad !py-14 md:!py-20">
       <div class="page-shell">
