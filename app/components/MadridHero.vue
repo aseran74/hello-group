@@ -13,8 +13,18 @@ const hovered = ref('')
 const pinned = ref('')
 const full = ref(false)
 const lightStep = ref(0)
-const cyclesLight = computed(() => Boolean(scene.value.purple || scene.value.fitStadium))
+const cyclesLight = computed(() => Boolean(scene.value.purple || scene.value.fitStadium || scene.value.plazaLights || scene.value.palaceLights))
 const nextLight = computed(() => {
+  if (scene.value.palaceLights) {
+    return spanish.value
+      ? ['Encender en dorado', 'Iluminar arcos en morado', 'Cambiar a morado', 'Volver al blanco y negro'][lightStep.value]
+      : ['Light up in gold', 'Light the arches in purple', 'Switch to purple', 'Return to black and white'][lightStep.value]
+  }
+  if (scene.value.plazaLights) {
+    return spanish.value
+      ? ['Encender en dorado', 'Cambiar a rojo', 'Cambiar a morado', 'Volver al blanco y negro'][lightStep.value]
+      : ['Light up in gold', 'Switch to red', 'Switch to purple', 'Return to black and white'][lightStep.value]
+  }
   if (scene.value.fitStadium) {
     return spanish.value
       ? ['Encender en morado', 'Cambiar a azul eléctrico', 'Volver al blanco y negro'][lightStep.value]
@@ -26,7 +36,7 @@ const nextLight = computed(() => {
 })
 
 function cycleLight() {
-  lightStep.value = (lightStep.value + 1) % 3
+  lightStep.value = (lightStep.value + 1) % (scene.value.plazaLights || scene.value.palaceLights ? 4 : 3)
 }
 
 const viewportHeight = ref(800)
@@ -206,7 +216,7 @@ onBeforeUnmount(() => {
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium }" :style="frame.style">
+        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
           <img ref="photo" :src="scene.src" :class="{ lit: scene.purple && lightStep > 0 }"
             alt="" fetchpriority="high" @load="photoReady">
           <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
@@ -217,10 +227,18 @@ onBeforeUnmount(() => {
                 <rect :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h" fill="white" />
                 <path :d="scene.path" fill="black" />
               </mask>
+              <clipPath v-if="scene.palaceLights" :id="uid + '-palace'">
+                <path :d="scene.path" />
+              </clipPath>
               <clipPath v-for="region in scene.regions" :id="uid + scene.id + region.id" :key="region.id">
                 <path :d="region.path" />
               </clipPath>
             </defs>
+            <g v-if="scene.palaceLights" :clip-path="'url(#' + uid + '-palace)'">
+              <image v-for="(src, i) in scene.palaceLights" :key="src" :href="src" width="100%" height="100%"
+                class="palace-light" :opacity="lightStep === i + 1 ? 1 : 0" />
+            </g>
+            <PlazaMayorLights v-if="scene.plazaLights" :sources="scene.plazaLights" :step="lightStep" />
             <image v-for="region in scene.regions" :key="region.id" :href="scene.src"
               width="100%" height="100%"
               :clip-path="region.hitMap ? undefined : 'url(#' + uid + scene.id + region.id + ')'"
@@ -311,6 +329,27 @@ onBeforeUnmount(() => {
   opacity:0.59;
   filter:drop-shadow(0 0 32px rgba(255,174,53,0.46));
 }
+@media(prefers-reduced-motion:no-preference) {
+  .palace-light { transition:opacity .7s ease-in-out }
+}
+.palace[data-step="2"] text {
+  fill:#f1b6ff;
+  opacity:.59;
+  filter:drop-shadow(0 0 32px rgba(209,112,255,.46));
+}
+.palace[data-step="1"] text,
+.plaza[data-step="1"] text {
+  fill:#ffe2a3;
+  opacity:.59;
+  filter:drop-shadow(0 0 32px rgba(255,195,95,.46));
+}
+.plaza[data-step="2"] text {
+  fill:#ff9b91;
+  opacity:.59;
+  filter:drop-shadow(0 0 32px rgba(255,88,73,.46));
+}
+.palace[data-step="3"] text,
+.plaza[data-step="3"] text,
 .wide[data-step="2"] text,
 .stadium[data-step="1"] text {
   fill:#C8A6EF;
