@@ -2,6 +2,7 @@
 import { madridScenes as scenes } from '~/data/madridHero'
 
 const { locale, t } = useI18n()
+const localePath = useLocalePath()
 const spanish = computed(() => locale.value === 'es')
 const root = ref<HTMLElement>()
 const photo = ref<HTMLImageElement>()
@@ -206,9 +207,15 @@ onBeforeUnmount(() => {
         <span>{{ t('home.welcome') }}</span>
         <span class="block font-poppins font-black uppercase">Hello <i>Group</i></span>
       </h1>
-      <a href="#casas" class="btn-primary accommodation">
-        {{ spanish ? 'Ver alojamiento' : 'View accommodation' }}
-      </a>
+      <p class="headline">{{ t('home.headline') }}</p>
+      <div class="actions">
+        <NuxtLink :to="localePath('/casas')" class="btn-primary bg-white text-ink hover:bg-mist">
+          {{ t('home.ctaHomes') }}
+        </NuxtLink>
+        <NuxtLink :to="localePath('/contacto')" class="btn-ghost">
+          {{ t('home.ctaContact') }}
+        </NuxtLink>
+      </div>
     </div>
     <button v-for="direction in [-1, 1]" :key="direction" type="button"
       class="arrow" :class="{ next: direction === 1 }"
@@ -261,14 +268,49 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .fade-leave-active { transition:opacity .75s step-end }
 .fade-leave-to { opacity:0 }
 .controls { position:absolute; inset:auto 2.5vw max(5dvh,env(safe-area-inset-bottom)) ; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
-.welcome { position:absolute; left:50%; top:50dvh; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8dvh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
+.welcome { position:absolute; left:50%; top:56dvh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8dvh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
 .welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
-.accommodation { position:absolute; top:calc(100% + clamp(16px,3dvh,32px)); left:50%; transform:translateX(-50%); pointer-events:auto; text-shadow:none }
+.headline {
+  width:fit-content;
+  max-width:min(90vw, 42rem);
+  margin:clamp(12px,2.4dvh,22px) auto 0;
+  padding:.55em .9em;
+  border-radius:1rem;
+  background:rgb(24 24 24 / 56%);
+  backdrop-filter:blur(10px);
+  font-size:clamp(16px,1.65vw,24px);
+  line-height:1.35;
+  letter-spacing:normal;
+  font-weight:600;
+  white-space:normal;
+  text-wrap:balance;
+  text-shadow:none;
+}
+.actions {
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:clamp(16px,3.5dvh,36px);
+  letter-spacing:normal;
+  line-height:1.4;
+  text-shadow:none;
+}
+.actions a { pointer-events:auto }
+@media(max-width:600px) {
+  .headline { max-width:min(85vw, 21rem) }
+  .actions a { padding-inline:4vw }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .headline { margin-top:8px; padding:.3em .7em; font-size:14px }
+  .actions { margin-top:10px }
+}
 .welcome span { display:block }
 .welcome span + span { font-size:.94em; margin-top:.08em }
 @media (prefers-reduced-motion:no-preference) {
   .welcome span { animation:welcome-in .75s cubic-bezier(.22,1,.36,1) .1s backwards }
   .welcome span + span { animation-delay:.26s }
+  .headline,.actions { animation:welcome-in .7s cubic-bezier(.22,1,.36,1) .38s backwards }
+  .actions { animation-delay:.48s }
 }
 @keyframes welcome-in {
   from { opacity:0; transform:translateY(.45em) }
@@ -280,7 +322,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .next svg { transform:rotate(180deg) }
 .arrow:hover { background:radial-gradient(#000d,transparent 72%) }
 h2 { font-size:clamp(22px,2.4vw,44px); font-weight:600; letter-spacing:-.045em; line-height:1.15 }
-p { font-size:14px; color:#ddd; margin-top:4px }
+.controls p { font-size:14px; color:#ddd; margin-top:4px }
 nav,.color { display:flex; gap:8px; align-items:center; pointer-events:auto }
 nav button { width:clamp(58px,6vw,104px); height:clamp(46px,4.2vw,72px); padding:3px }
 nav img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); opacity:.88 }
