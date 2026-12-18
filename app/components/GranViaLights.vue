@@ -12,16 +12,6 @@ const { locale } = useI18n()
 const uid = useId()
 const neon = computed(() => props.full || props.active === carrion)
 const warm = computed(() => !neon.value && !!props.active)
-const words = computed(() => {
-  const { left, w } = props.frame
-  const gap = Math.min(42, w * .045)
-  const start = left + gap
-  const end = Math.min(left + w - gap, 682 + (559 - start) * 1.12)
-  return [
-    { label: 'GRAN', x: start, width: 559 - start },
-    { label: 'VÍA', x: 682, width: end - 682 },
-  ]
-})
 const palette = ['#000000', '#47301B', '#99612A', '#FFB347', '#FFD580', '#FFF1CD', '#FFFFFF']
 const channels = [1, 3, 5].map(offset =>
   palette.map(hex => parseInt(hex.slice(offset, offset + 2), 16) / 255).join(' '))
@@ -68,8 +58,14 @@ function visible(id: string) {
         <stop offset="1" stop-color="#f2acd9" />
       </linearGradient>
       <g :id="uid + '-title'">
-        <text v-for="word in words" :key="word.label" :x="word.x" :y="frame.y" :font-size="Math.min(frame.size, frame.w * .34)"
-          :textLength="word.width" lengthAdjust="spacingAndGlyphs">{{ word.label }}</text>
+        <text v-if="frame.w < 941" :x="frame.left + frame.w / 2" :y="frame.y" :font-size="frame.size"
+          text-anchor="middle" :textLength="frame.w * .95" lengthAdjust="spacingAndGlyphs">GRAN VÍA</text>
+        <g v-else :font-size="frame.size">
+          <text :x="frame.left + frame.w * .08" :y="frame.y"
+            :textLength="559 - frame.left - frame.w * .08" lengthAdjust="spacingAndGlyphs">GR</text>
+          <text x="682" :y="frame.y"
+            :textLength="frame.left + frame.w * .92 - 682" lengthAdjust="spacingAndGlyphs">AN VÍA</text>
+        </g>
       </g>
     </defs>
     <path v-for="(region, i) in granViaRegions" :key="region.id" :data-zone="region.id"

@@ -55,23 +55,22 @@ const frame = computed(() => {
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
   const stadiumHeight = Math.min(0.88, 0.35 + ratio.value * 0.32)
-  const portraitVia = granVia.value && ratio.value < 1
-  const h = portraitVia
-    ? height / Math.max(.51, ratio.value)
-    : fitStadium
-      ? height / stadiumHeight
-      : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
+  const portraitPalace = scene.value.palaceLights && ratio.value < 0.8
+  const h = fitStadium
+    ? height / stadiumHeight
+    : portraitPalace ? height / 0.76
+    : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
   const w = h * ratio.value
-  const horizontalFocus = portraitVia ? 0.29 : focus
-  const left = (width - w) * (w < width ? horizontalFocus : 0.5)
+  const left = (width - w) * (w < width ? focus : 0.5)
   // Extend the dark sky above the stadium while keeping the stands above the controls.
   const portraitStadium = fitStadium && ratio.value < 0.8
   const top = portraitStadium
     ? height - h * 0.84
-    : (height - h) * (portraitVia ? 0.31 : fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
+    : portraitPalace ? (height - h) * 0.2
+    : (height - h) * (fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
   const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
-    width, height, w, h, left, top, y: portraitStadium ? top + h * 0.33 : y,
+    width, height, w, h, left, top, y: portraitStadium ? baseline : y,
     size: Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
@@ -227,14 +226,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="madrid" aria-label="Madrid">
+  <section ref="root" class="madrid" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
     <div class="stage" :class="{ over: hovered || cyclesLight }"
       @pointermove="trackPointer($event)"
       @pointerleave="trackPointer(); start = undefined"
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ via: granVia, wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
+        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
           <img ref="photo" :src="scene.src" :class="{ lit: scene.purple && lightStep > 0 }"
             alt="" fetchpriority="high" @load="photoReady">
           <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
@@ -330,15 +329,18 @@ onBeforeUnmount(() => {
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
 .shot img { object-fit:cover; filter:grayscale(1) }
-@media(max-aspect-ratio:6/5) {
-  .via { mask-image:linear-gradient(transparent,black 8%,black 85%,transparent) }
-}
 .wide img.lit { filter:none }
 .wide .purple { opacity:0 }
 .wide .visibleLight { opacity:1 }
 .cycle strong { max-width:32vw; font-weight:500; line-height:1.2; text-align:left }
 @media(prefers-reduced-motion:no-preference) {
   .wide img { transition:filter .65s ease, opacity .65s ease }
+}
+@media (max-aspect-ratio: 24/25) {
+  .madrid.stadium-scene { height:110dvh }
+  .stadium-scene .arrow { top:46dvh }
+
+  .palace { mask-image:linear-gradient(transparent, black 12%, black 86%, transparent) }
 }
 .wide svg,.stadium svg { overflow:visible }
 .stadium img { filter:grayscale(1) brightness(.77) }
