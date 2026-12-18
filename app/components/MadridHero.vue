@@ -285,14 +285,14 @@ onBeforeUnmount(() => {
     <div class="welcome">
       <h1 class="font-display">
         <span>{{ t('home.welcome') }}</span>
-        <span class="block font-poppins font-black uppercase">Hello <i>Group</i></span>
+        <span class="block font-poppins font-black uppercase">Hello <i class="text-accent">Group</i></span>
       </h1>
       <p class="headline">{{ t('home.headline') }}</p>
       <div class="actions">
         <NuxtLink :to="localePath('/casas')" class="btn-primary bg-white text-ink hover:bg-mist">
           {{ t('home.ctaHomes') }}
         </NuxtLink>
-        <NuxtLink :to="localePath('/contacto')" class="btn-ghost">
+        <NuxtLink :to="localePath('/contacto')" class="btn-ghost hover:bg-accent hover:border-accent">
           {{ t('home.ctaContact') }}
         </NuxtLink>
       </div>
