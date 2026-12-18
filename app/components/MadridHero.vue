@@ -9,6 +9,8 @@ const photo = ref<HTMLImageElement>()
 const uid = useId()
 const index = ref(0)
 const scene = computed(() => scenes[index.value]!)
+const granVia = computed(() => scene.value.id === 'gran-via')
+const keyboardZone = ref('')
 const hovered = ref('')
 const pinned = ref('')
 const full = ref(false)
@@ -53,16 +55,20 @@ const frame = computed(() => {
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
   const stadiumHeight = Math.min(0.88, 0.35 + ratio.value * 0.32)
-  const h = fitStadium
-    ? height / stadiumHeight
-    : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
+  const portraitVia = granVia.value && ratio.value < 1
+  const h = portraitVia
+    ? height / Math.max(.51, ratio.value)
+    : fitStadium
+      ? height / stadiumHeight
+      : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
   const w = h * ratio.value
-  const left = (width - w) * (w < width ? focus : 0.5)
+  const horizontalFocus = portraitVia ? 0.29 : focus
+  const left = (width - w) * (w < width ? horizontalFocus : 0.5)
   // Extend the dark sky above the stadium while keeping the stands above the controls.
   const portraitStadium = fitStadium && ratio.value < 0.8
   const top = portraitStadium
     ? height - h * 0.84
-    : (height - h) * (fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
+    : (height - h) * (portraitVia ? 0.31 : fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
   const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
     width, height, w, h, left, top, y: portraitStadium ? top + h * 0.33 : y,
@@ -113,6 +119,7 @@ function stopPreview() {
 
 function trackPointer(event?: PointerEvent) {
   pointer = event?.pointerType === 'mouse' ? event : undefined
+  if (granVia.value && pointer) keyboardZone.value = pinned.value = ''
   hovered.value = pointer && !cyclesLight.value ? hit(pointer) : ''
 }
 
@@ -121,7 +128,7 @@ function photoReady(event?: Event) {
   preloadNext()
   stopPreview()
   trackPointer(pointer)
-  if (cyclesLight.value || full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (granVia.value || cyclesLight.value || full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   timer = window.setTimeout(() => {
     preview.value = true
     timer = window.setTimeout(stopPreview, 2200)
@@ -131,7 +138,7 @@ function photoReady(event?: Event) {
 function clearLight() {
   lightStep.value = 0
   stopPreview()
-  hovered.value = pinned.value = ''
+  keyboardZone.value = hovered.value = pinned.value = ''
   full.value = false
 }
 
@@ -161,10 +168,21 @@ function release(event: PointerEvent) {
   } else if (Math.hypot(dx, dy) < 12) {
     stopPreview()
     if (cyclesLight.value) return cycleLight()
+    if (granVia.value && event.pointerType === 'mouse') {
+      full.value = false
+      trackPointer(event)
+      return
+    }
+    if (granVia.value) keyboardZone.value = hovered.value = ''
     const id = hit(event)
     pinned.value = id === pinned.value ? '' : id
     full.value = false
   }
+}
+
+function activateVia(id: string) {
+  clearLight()
+  keyboardZone.value = id
 }
 
 function keyboard(event: KeyboardEvent) {
@@ -216,12 +234,16 @@ onBeforeUnmount(() => {
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
+        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ via: granVia, wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
           <img ref="photo" :src="scene.src" :class="{ lit: scene.purple && lightStep > 0 }"
             alt="" fetchpriority="high" @load="photoReady">
           <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
             :class="{ lit: lightStep > 0, visibleLight: lightStep === 2 }">
-          <svg :viewBox="scene.viewBox" aria-hidden="true">
+          <svg v-if="granVia" :viewBox="scene.viewBox" role="group" aria-label="Gran Vía">
+            <GranViaLights :src="scene.src" :frame="frame" :active="hovered || pinned || keyboardZone" :full="full"
+              @activate="activateVia" @leave-keyboard="keyboardZone = ''" />
+          </svg>
+          <svg v-else :viewBox="scene.viewBox" aria-hidden="true">
             <defs>
               <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h">
                 <rect :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h" fill="white" />
@@ -308,6 +330,9 @@ onBeforeUnmount(() => {
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
 .shot img { object-fit:cover; filter:grayscale(1) }
+@media(max-aspect-ratio:6/5) {
+  .via { mask-image:linear-gradient(transparent,black 8%,black 85%,transparent) }
+}
 .wide img.lit { filter:none }
 .wide .purple { opacity:0 }
 .wide .visibleLight { opacity:1 }
