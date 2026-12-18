@@ -17,16 +17,20 @@ export const madridScenes = orderedScenes.map(({ image, title, viewBox, path, co
   const id = image.replace(/\.png$/, '')
   const base = `/madrid-hero/${id}`
   const frame = framing[id]
+  const cibeles = id === 'cibeles-dorada' ? '/Madridluz/Cibeles-Cursor/cibeles/' : null
   return {
     id, title, viewBox, path,
     name: title.toLowerCase().replace(/(^| )\S/g, letter => letter.toUpperCase()),
-    src: base + '.webp',
+    src: id === 'bernabeu'
+      ? '/Madridluz/Bernabeu-Neon-Cursor/bernabeu/bernabeu-azul.png'
+      : cibeles ? cibeles + image : base + '.webp',
+    purple: cibeles ? cibeles + 'cibeles-morada.png' : null,
     thumb: base + '-small.webp',
     showBase: frame?.showBase ?? false,
     fitStadium: frame?.fitStadium ?? false,
     focus: frame?.focus ?? 0.5,
     baseline: frame?.baseline ?? 420,
     // A region can be split into independently interactive floors.
-    regions: [{ id: 'building', path, hitMap: colorHitTest ? base + '-hit.png' : null }],
+    regions: cibeles ? [] : [{ id: 'building', path, hitMap: colorHitTest ? base + '-hit.png' : null }],
   }
 })

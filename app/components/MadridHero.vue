@@ -12,6 +12,23 @@ const scene = computed(() => scenes[index.value]!)
 const hovered = ref('')
 const pinned = ref('')
 const full = ref(false)
+const lightStep = ref(0)
+const cyclesLight = computed(() => Boolean(scene.value.purple || scene.value.fitStadium))
+const nextLight = computed(() => {
+  if (scene.value.fitStadium) {
+    return spanish.value
+      ? ['Encender en morado', 'Cambiar a azul eléctrico', 'Volver al blanco y negro'][lightStep.value]
+      : ['Light up in purple', 'Switch to electric blue', 'Return to black and white'][lightStep.value]
+  }
+  return spanish.value
+    ? ['Encender en amarillo', 'Añadir morado', 'Volver al blanco y negro'][lightStep.value]
+    : ['Light up in yellow', 'Add purple', 'Return to black and white'][lightStep.value]
+})
+
+function cycleLight() {
+  lightStep.value = (lightStep.value + 1) % 3
+}
+
 const viewportHeight = ref(800)
 const ratio = ref(1.6)
 const hitMaps = new Map<string, CanvasRenderingContext2D>()
@@ -86,7 +103,7 @@ function stopPreview() {
 
 function trackPointer(event?: PointerEvent) {
   pointer = event?.pointerType === 'mouse' ? event : undefined
-  hovered.value = pointer ? hit(pointer) : ''
+  hovered.value = pointer && !cyclesLight.value ? hit(pointer) : ''
 }
 
 function photoReady(event?: Event) {
@@ -94,7 +111,7 @@ function photoReady(event?: Event) {
   preloadNext()
   stopPreview()
   trackPointer(pointer)
-  if (full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (cyclesLight.value || full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   timer = window.setTimeout(() => {
     preview.value = true
     timer = window.setTimeout(stopPreview, 2200)
@@ -102,6 +119,7 @@ function photoReady(event?: Event) {
 }
 
 function clearLight() {
+  lightStep.value = 0
   stopPreview()
   hovered.value = pinned.value = ''
   full.value = false
@@ -132,6 +150,7 @@ function release(event: PointerEvent) {
     select(target + (dx < 0 ? 1 : -1))
   } else if (Math.hypot(dx, dy) < 12) {
     stopPreview()
+    if (cyclesLight.value) return cycleLight()
     const id = hit(event)
     pinned.value = id === pinned.value ? '' : id
     full.value = false
@@ -143,6 +162,10 @@ function keyboard(event: KeyboardEvent) {
   if (!root.value || root.value.getBoundingClientRect().bottom < innerHeight / 2) return
   if (event.target !== document.body && !root.value.contains(event.target as Node)) return
   if (event.key === 'Escape') clearLight()
+  if (cyclesLight.value && event.target === document.body && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault()
+    if (!event.repeat) cycleLight()
+  }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault()
     select(target + (event.key === 'ArrowLeft' ? -1 : 1))
@@ -177,14 +200,17 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="root" class="madrid" aria-label="Madrid">
-    <div class="stage" :class="{ over: hovered }"
+    <div class="stage" :class="{ over: hovered || cyclesLight }"
       @pointermove="trackPointer($event)"
       @pointerleave="trackPointer(); start = undefined"
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :class="{ wide: scene.showBase, stadium: scene.fitStadium }" :style="frame.style">
-          <img ref="photo" :src="scene.src" alt="" fetchpriority="high" @load="photoReady">
+        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium }" :style="frame.style">
+          <img ref="photo" :src="scene.src" :class="{ lit: scene.purple && lightStep > 0 }"
+            alt="" fetchpriority="high" @load="photoReady">
+          <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
+            :class="{ lit: lightStep > 0, visibleLight: lightStep === 2 }">
           <svg :viewBox="scene.viewBox" aria-hidden="true">
             <defs>
               <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h">
@@ -198,12 +224,13 @@ onBeforeUnmount(() => {
             <image v-for="region in scene.regions" :key="region.id" :href="scene.src"
               width="100%" height="100%"
               :clip-path="region.hitMap ? undefined : 'url(#' + uid + scene.id + region.id + ')'"
-              :opacity="preview || pinned === region.id || hovered === region.id ? 1 : 0" />
-            <image :href="scene.src" width="100%" height="100%" :opacity="full ? 1 : 0" />
+              :opacity="scene.fitStadium ? Number(lightStep > 0) : preview || pinned === region.id || hovered === region.id ? 1 : 0" />
+            <image v-if="!cyclesLight" :href="scene.src" width="100%" height="100%" :opacity="full ? 1 : 0" />
             <g :mask="'url(#' + uid + scene.id + ')'">
               <text :x="frame.left + frame.w / 2" :y="frame.y" :font-size="frame.size"
                 :textLength="frame.w * 0.95" lengthAdjust="spacingAndGlyphs" text-anchor="middle"
-                fill="white" stroke="white" stroke-width=".035em" opacity=".26">{{ scene.title }}</text>
+                fill="white" :stroke="cyclesLight ? undefined : 'white'"
+                :stroke-width="cyclesLight ? undefined : '.035em'" opacity=".26">{{ scene.title }}</text>
             </g>
           </svg>
         </div>
@@ -246,7 +273,10 @@ onBeforeUnmount(() => {
           <img :src="item.thumb" alt="">
         </button>
       </nav>
-      <button class="color" :aria-pressed="full" @click="stopPreview(); pinned = ''; full = !full">
+      <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
+        <span /><strong aria-live="polite">{{ nextLight }}</strong>
+      </button>
+      <button v-else class="color" :aria-pressed="full" @click="stopPreview(); pinned = ''; full = !full">
         <span />{{ spanish ? 'Color completo' : 'Full color' }}
       </button>
     </div>
@@ -260,7 +290,47 @@ onBeforeUnmount(() => {
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
 .shot img { object-fit:cover; filter:grayscale(1) }
+.wide img.lit { filter:none }
+.wide .purple { opacity:0 }
+.wide .visibleLight { opacity:1 }
+.cycle strong { max-width:32vw; font-weight:500; line-height:1.2; text-align:left }
+@media(prefers-reduced-motion:no-preference) {
+  .wide img { transition:filter .65s ease, opacity .65s ease }
+}
 .wide svg,.stadium svg { overflow:visible }
+.stadium img { filter:grayscale(1) brightness(.77) }
+.stadium image { filter:hue-rotate(68deg) saturate(1.45) brightness(1.12) }
+.stadium[data-step="2"] image { filter:hue-rotate(0deg) saturate(1) brightness(1) }
+.shot[data-step] text {
+  fill:#FFFFFF;
+  opacity:0.17;
+  filter:none;
+}
+.wide[data-step="1"] text {
+  fill:#F7D69A;
+  opacity:0.59;
+  filter:drop-shadow(0 0 32px rgba(255,174,53,0.46));
+}
+.wide[data-step="2"] text,
+.stadium[data-step="1"] text {
+  fill:#C8A6EF;
+  opacity:0.59;
+  filter:drop-shadow(0 0 32px rgba(151,79,244,0.46));
+}
+.stadium[data-step="2"] text {
+  fill:#9ACBFA;
+  opacity:0.59;
+  filter:drop-shadow(0 0 32px rgba(53,142,255,0.46));
+}
+@media(prefers-reduced-motion:no-preference) {
+  .stadium image {
+    transition:opacity 700ms ease-in-out, filter 700ms ease-in-out,
+      fill 700ms ease-in-out, stroke 700ms ease-in-out;
+  }
+  .shot[data-step] text {
+    transition:fill 0.7s ease-in-out, opacity 0.7s ease-in-out, filter 0.7s ease-in-out;
+  }
+}
 .stadium img,.stadium image {
   mask-image:linear-gradient(to bottom,transparent,black 22%,black 92%,transparent),
     linear-gradient(to right,transparent,black 4%,black 96%,transparent);
