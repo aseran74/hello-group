@@ -1,9 +1,9 @@
 import originals from './madrid-scenes.json'
 
-const framing: Record<string, { baseline: number, focus?: number, showBase?: boolean }> = {
+const framing: Record<string, { baseline: number, focus?: number, showBase?: boolean, fitStadium?: boolean }> = {
   'cibeles-dorada': { baseline: 306, showBase: true },
   'palacio-real': { baseline: 437 },
-  bernabeu: { baseline: 437 },
+  bernabeu: { baseline: 437, fitStadium: true, focus: 0.94 },
   'plaza-mayor': { baseline: 451 },
   'gran-via': { baseline: 333, focus: 0.37 },
 }
@@ -23,6 +23,7 @@ export const madridScenes = orderedScenes.map(({ image, title, viewBox, path, co
     src: base + '.webp',
     thumb: base + '-small.webp',
     showBase: frame?.showBase ?? false,
+    fitStadium: frame?.fitStadium ?? false,
     focus: frame?.focus ?? 0.5,
     baseline: frame?.baseline ?? 420,
     // A region can be split into independently interactive floors.

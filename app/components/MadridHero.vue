@@ -22,16 +22,23 @@ let request = 0
 
 // The photo, SVG and pointer all use the same cover crop in source pixels.
 const frame = computed(() => {
-  const { viewBox, focus, baseline, showBase } = scene.value
+  const { viewBox, focus, baseline, showBase, fitStadium } = scene.value
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
-  const h = showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
+  const stadiumHeight = Math.min(0.88, 0.35 + ratio.value * 0.32)
+  const h = fitStadium
+    ? height / stadiumHeight
+    : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
   const w = h * ratio.value
-  const left = (width - w) * focus
-  const top = (height - h) * (showBase ? 0.24 : 0.14)
+  const left = (width - w) * (w < width ? focus : 0.5)
+  // Extend the dark sky above the stadium while keeping the stands above the controls.
+  const portraitStadium = fitStadium && ratio.value < 0.8
+  const top = portraitStadium
+    ? height - h * 0.84
+    : (height - h) * (fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
   const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
-    width, height, w, h, left, top, y,
+    width, height, w, h, left, top, y: portraitStadium ? top + h * 0.33 : y,
     size: Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
@@ -176,12 +183,12 @@ onBeforeUnmount(() => {
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :class="{ wide: scene.showBase }" :style="frame.style">
+        <div :key="scene.id" class="shot" :class="{ wide: scene.showBase, stadium: scene.fitStadium }" :style="frame.style">
           <img ref="photo" :src="scene.src" alt="" fetchpriority="high" @load="photoReady">
           <svg :viewBox="scene.viewBox" aria-hidden="true">
             <defs>
-              <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" y="0" :height="frame.height">
-                <rect :x="frame.left" :width="frame.w" height="100%" fill="white" />
+              <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h">
+                <rect :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h" fill="white" />
                 <path :d="scene.path" fill="black" />
               </mask>
               <clipPath v-for="region in scene.regions" :id="uid + scene.id + region.id" :key="region.id">
@@ -253,7 +260,12 @@ onBeforeUnmount(() => {
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
 .shot img { object-fit:cover; filter:grayscale(1) }
-.wide svg { overflow:visible }
+.wide svg,.stadium svg { overflow:visible }
+.stadium img,.stadium image {
+  mask-image:linear-gradient(to bottom,transparent,black 22%,black 92%,transparent),
+    linear-gradient(to right,transparent,black 4%,black 96%,transparent);
+  mask-composite:intersect;
+}
 .wide img,.wide image { mask-image:linear-gradient(to bottom,black 94%,transparent 100%) }
 @media (min-aspect-ratio: 7/5) {
   .wide img,.wide image {
