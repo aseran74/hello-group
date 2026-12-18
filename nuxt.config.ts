@@ -31,7 +31,7 @@ export default defineNuxtConfig({
       ],
       meta: [
         { name: 'description', content: 'Hello Group — alojamientos urbanos en Madrid y Hotel en Asturias' },
-        { name: 'theme-color', content: '#FF6B35' },
+        { name: 'theme-color', content: '#008BFC' },
       ],
     },
   },

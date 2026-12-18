@@ -24,9 +24,9 @@ export default {
         silver: '#c4beb6',
         mist: '#fffaf5',
         accent: {
-          DEFAULT: '#ff6b35',
-          soft: '#ff8a5c',
-          deep: '#e85a28',
+          DEFAULT: '#008BFC',
+          soft: '#52B0FF',
+          deep: '#006BC7',
         },
         // Compat aliases used across existing templates
         moss: {

@@ -18,4 +18,4 @@ Extends `MASTER.md`.
 ## Copy blocks
 - Apartments: families / groups / longer stays
 - Rooms: solo / couple / flexible nights
-- Keep orange Hello Group eyebrow only (no “Nuestros alojamientos” header)
+- Keep blue Hello Group eyebrow only (no “Nuestros alojamientos” header)

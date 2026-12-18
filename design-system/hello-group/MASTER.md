@@ -22,9 +22,9 @@
 | Mute | `#6b6b6b` | `--color-mute` |
 | Line / border | `#e8e2d9` | `--color-line` |
 | Mist | `#fffaf5` | `--color-mist` |
-| Accent / CTA | `#ff6b35` | `--color-accent` |
-| Accent soft | `#ff8a5c` | `--color-accent-soft` |
-| Accent deep | `#e85a28` | `--color-accent-deep` |
+| Accent / CTA | `#008BFC` | `--color-accent` |
+| Accent soft | `#52B0FF` | `--color-accent-soft` |
+| Accent deep | `#006BC7` | `--color-accent-deep` |
 
 ### Typography
 
@@ -76,7 +76,7 @@
 
 ### Buttons
 - `min-h-11` (44px), `cursor-pointer`, focus-visible ring with accent
-- Primary = accent orange; Secondary = white border; Ghost = light on dark media
+- Primary = accent blue; Secondary = white border; Ghost = light on dark media
 
 ### House cards
 - Mobile: **1 column**; Desktop: 2 → 3

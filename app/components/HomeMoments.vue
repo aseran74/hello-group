@@ -62,7 +62,7 @@ const moments = computed(() => [
                   {{ moment.title }}
                 </p>
                 <span
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm text-white shadow-[0_8px_20px_rgba(255,107,53,0.35)] transition group-hover:bg-accent-deep"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm text-white shadow-[0_8px_20px_rgba(0,139,252,0.35)] transition group-hover:bg-accent-deep"
                   aria-hidden="true"
                 >
                   →

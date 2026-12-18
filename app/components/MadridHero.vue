@@ -14,7 +14,24 @@ const keyboardZone = ref('')
 const hovered = ref('')
 const pinned = ref('')
 const full = ref(false)
-const lightStep = ref(0)
+const selectedStep = ref(0)
+const hoverStep = ref(0)
+const lightStep = computed(() => hoverStep.value || selectedStep.value)
+let hoverTimer: number | undefined
+
+function stopHover() {
+  window.clearTimeout(hoverTimer)
+  hoverStep.value = 0
+}
+
+function startHover() {
+  if (hoverStep.value || selectedStep.value) return
+  hoverStep.value = 1
+  hoverTimer = window.setTimeout(() => {
+    hoverStep.value = 2
+  }, 5000)
+}
+
 const cyclesLight = computed(() => Boolean(scene.value.purple || scene.value.fitStadium || scene.value.plazaLights || scene.value.palaceLights))
 const nextLight = computed(() => {
   if (scene.value.palaceLights) {
@@ -38,7 +55,8 @@ const nextLight = computed(() => {
 })
 
 function cycleLight() {
-  lightStep.value = (lightStep.value + 1) % (scene.value.plazaLights || scene.value.palaceLights ? 4 : 3)
+  selectedStep.value = (lightStep.value + 1) % (scene.value.plazaLights || scene.value.palaceLights ? 4 : 3)
+  stopHover()
 }
 
 const viewportHeight = ref(800)
@@ -107,17 +125,13 @@ function hit(event: PointerEvent) {
   })?.id ?? ''
 }
 
-const preview = ref(false)
-let timer: number | undefined
 let pointer: PointerEvent | undefined
 
-function stopPreview() {
-  window.clearTimeout(timer)
-  preview.value = false
-}
-
-function trackPointer(event?: PointerEvent) {
+function trackPointer(event?: PointerEvent, newScene = false) {
+  const entering = (newScene || !pointer) && event?.pointerType === 'mouse'
   pointer = event?.pointerType === 'mouse' ? event : undefined
+  if (!pointer) stopHover()
+  else if (entering && cyclesLight.value) startHover()
   if (granVia.value && pointer) keyboardZone.value = pinned.value = ''
   hovered.value = pointer && !cyclesLight.value ? hit(pointer) : ''
 }
@@ -125,18 +139,11 @@ function trackPointer(event?: PointerEvent) {
 function photoReady(event?: Event) {
   if (event && event.target !== photo.value) return
   preloadNext()
-  stopPreview()
-  trackPointer(pointer)
-  if (granVia.value || cyclesLight.value || full.value || pinned.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  timer = window.setTimeout(() => {
-    preview.value = true
-    timer = window.setTimeout(stopPreview, 2200)
-  }, 400)
+  trackPointer(pointer, true)
 }
-
 function clearLight() {
-  lightStep.value = 0
-  stopPreview()
+  selectedStep.value = 0
+  stopHover()
   keyboardZone.value = hovered.value = pinned.value = ''
   full.value = false
 }
@@ -165,7 +172,6 @@ function release(event: PointerEvent) {
   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
     select(target + (dx < 0 ? 1 : -1))
   } else if (Math.hypot(dx, dy) < 12) {
-    stopPreview()
     if (cyclesLight.value) return cycleLight()
     if (granVia.value && event.pointerType === 'mouse') {
       full.value = false
@@ -218,8 +224,8 @@ onMounted(() => {
   window.addEventListener('keydown', keyboard)
 })
 onBeforeUnmount(() => {
+  stopHover()
   request++
-  stopPreview()
   observer.disconnect()
   window.removeEventListener('keydown', keyboard)
 })
@@ -228,6 +234,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="root" class="madrid" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
     <div class="stage" :class="{ over: hovered || cyclesLight }"
+      @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
       @pointerleave="trackPointer(); start = undefined"
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
@@ -263,7 +270,7 @@ onBeforeUnmount(() => {
             <image v-for="region in scene.regions" :key="region.id" :href="scene.src"
               width="100%" height="100%"
               :clip-path="region.hitMap ? undefined : 'url(#' + uid + scene.id + region.id + ')'"
-              :opacity="scene.fitStadium ? Number(lightStep > 0) : preview || pinned === region.id || hovered === region.id ? 1 : 0" />
+              :opacity="scene.fitStadium ? Number(lightStep > 0) : pinned === region.id || hovered === region.id ? 1 : 0" />
             <image v-if="!cyclesLight" :href="scene.src" width="100%" height="100%" :opacity="full ? 1 : 0" />
             <g :mask="'url(#' + uid + scene.id + ')'">
               <text :x="frame.left + frame.w / 2" :y="frame.y" :font-size="frame.size"
@@ -315,7 +322,7 @@ onBeforeUnmount(() => {
       <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
         <span /><strong aria-live="polite">{{ nextLight }}</strong>
       </button>
-      <button v-else class="color" :aria-pressed="full" @click="stopPreview(); pinned = ''; full = !full">
+      <button v-else class="color" :aria-pressed="full" @click="pinned = ''; full = !full">
         <span />{{ spanish ? 'Color completo' : 'Full color' }}
       </button>
     </div>

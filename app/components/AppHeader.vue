@@ -137,7 +137,7 @@ onUnmounted(() => {
 
         <NuxtLink
           :to="localePath({ path: '/contacto', query: { reserva: '1' } })"
-          class="min-h-9 inline-flex items-center rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,107,53,0.35)] transition duration-200 hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          class="min-h-9 inline-flex items-center rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(0,139,252,0.35)] transition duration-200 hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {{ t('nav.book') }}
         </NuxtLink>

@@ -11,9 +11,9 @@
   --color-line: #e8e2d9;
   --color-silver: #c4beb6;
   --color-mist: #fffaf5;
-  --color-accent: #ff6b35;
-  --color-accent-soft: #ff8a5c;
-  --color-accent-deep: #e85a28;
+  --color-accent: #008BFC;
+  --color-accent-soft: #52B0FF;
+  --color-accent-deep: #006BC7;
   --font-display: 'Sora', system-ui, sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-black: 'Poppins', system-ui, sans-serif;
@@ -43,7 +43,7 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold tracking-wide text-white shadow-[0_10px_28px_rgba(255,107,53,0.28)] transition duration-300 ease-out hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold tracking-wide text-white shadow-[0_10px_28px_rgba(0,139,252,0.28)] transition duration-300 ease-out hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
   }
 
   .btn-ghost {
