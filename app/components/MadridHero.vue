@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { carrion } from '~/data/granVia'
 import { madridScenes as scenes } from '~/data/madridHero'
 
 const { locale, t } = useI18n()
@@ -17,6 +18,18 @@ const full = ref(false)
 const selectedStep = ref(0)
 const hoverStep = ref(0)
 const lightStep = computed(() => hoverStep.value || selectedStep.value)
+const activeZone = computed(() => hovered.value || pinned.value || keyboardZone.value)
+const neonGroup = computed(() => granVia.value && (full.value || activeZone.value === carrion))
+const titleColors: Record<string, string[]> = {
+  'cibeles-dorada': ['#f7d69a', '#c8a6ef'],
+  'palacio-real': ['#ffe2a3', '#f1b6ff', '#c8a6ef'],
+  bernabeu: ['#c8a6ef', '#9acbfa'],
+  'plaza-mayor': ['#ffe2a3', '#ff9b91', '#c8a6ef'],
+}
+const titleColor = computed(() => {
+  if (granVia.value && activeZone.value && !neonGroup.value) return '#ffe2a3'
+  return titleColors[scene.value.id]?.[lightStep.value - 1] ?? '#ffffff'
+})
 let hoverTimer: number | undefined
 
 function stopHover() {
@@ -232,7 +245,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="madrid" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
+  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
     <div class="stage" :class="{ over: hovered || cyclesLight }"
       @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
@@ -246,7 +259,7 @@ onBeforeUnmount(() => {
           <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
             :class="{ lit: lightStep > 0, visibleLight: lightStep === 2 }">
           <svg v-if="granVia" :viewBox="scene.viewBox" role="group" aria-label="Gran Vía">
-            <GranViaLights :src="scene.src" :frame="frame" :active="hovered || pinned || keyboardZone" :full="full"
+            <GranViaLights :src="scene.src" :frame="frame" :active="activeZone" :full="full"
               @activate="activateVia" @leave-keyboard="keyboardZone = ''" />
           </svg>
           <svg v-else :viewBox="scene.viewBox" aria-hidden="true">
@@ -285,7 +298,7 @@ onBeforeUnmount(() => {
     <div class="welcome">
       <h1 class="font-display">
         <span>{{ t('home.welcome') }}</span>
-        <span class="block font-poppins font-black uppercase">Hello <i class="text-accent">Group</i></span>
+        <span class="block font-poppins font-black uppercase">Hello <i class="brand-group" :class="{ neon: neonGroup, via: granVia }">Group</i></span>
       </h1>
       <p class="headline">{{ t('home.headline') }}</p>
       <div class="actions">
@@ -354,12 +367,11 @@ onBeforeUnmount(() => {
 .stadium image { filter:hue-rotate(68deg) saturate(1.45) brightness(1.12) }
 .stadium[data-step="2"] image { filter:hue-rotate(0deg) saturate(1) brightness(1) }
 .shot[data-step] text {
-  fill:#FFFFFF;
+  fill:var(--title-color);
   opacity:0.17;
   filter:none;
 }
 .wide[data-step="1"] text {
-  fill:#F7D69A;
   opacity:0.59;
   filter:drop-shadow(0 0 32px rgba(255,174,53,0.46));
 }
@@ -367,18 +379,15 @@ onBeforeUnmount(() => {
   .palace-light { transition:opacity .7s ease-in-out }
 }
 .palace[data-step="2"] text {
-  fill:#f1b6ff;
   opacity:.59;
   filter:drop-shadow(0 0 32px rgba(209,112,255,.46));
 }
 .palace[data-step="1"] text,
 .plaza[data-step="1"] text {
-  fill:#ffe2a3;
   opacity:.59;
   filter:drop-shadow(0 0 32px rgba(255,195,95,.46));
 }
 .plaza[data-step="2"] text {
-  fill:#ff9b91;
   opacity:.59;
   filter:drop-shadow(0 0 32px rgba(255,88,73,.46));
 }
@@ -386,12 +395,10 @@ onBeforeUnmount(() => {
 .plaza[data-step="3"] text,
 .wide[data-step="2"] text,
 .stadium[data-step="1"] text {
-  fill:#C8A6EF;
   opacity:0.59;
   filter:drop-shadow(0 0 32px rgba(151,79,244,0.46));
 }
 .stadium[data-step="2"] text {
-  fill:#9ACBFA;
   opacity:0.59;
   filter:drop-shadow(0 0 32px rgba(53,142,255,0.46));
 }
@@ -458,6 +465,20 @@ image,.fade-enter-active { transition:opacity .75s ease }
 @media(max-height:520px) and (orientation:landscape) {
   .headline { margin-top:8px; padding:.3em .7em; font-size:14px }
   .actions { margin-top:10px }
+}
+.brand-group { color:var(--title-color) }
+.brand-group.via {
+  padding-right:.12em;
+  margin-right:-.12em;
+  background:linear-gradient(90deg,#f6a0ad,#ffdc8a 23%,#a1e5c4 48%,#98ceff 72%,#f2acd9);
+  background-clip:text;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 4px #0009);
+}
+.brand-group.neon { color:transparent }
+@media(prefers-reduced-motion:no-preference) {
+  .brand-group { transition:color .7s ease-in-out }
+  .brand-group.neon { transition-duration:.4s }
 }
 .welcome span { display:block }
 .welcome span + span { font-size:.94em; margin-top:.08em }
