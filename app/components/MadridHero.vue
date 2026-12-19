@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
     <div class="welcome">
       <h1 class="font-display">
         <span>{{ t('home.welcome') }}</span>
-        <span class="block font-poppins font-black uppercase">Hello <i class="brand-group" :class="{ neon: neonGroup, via: granVia, unlit: granVia && !full && !activeZone }">Group</i></span>
+        <span class="block font-poppins font-black uppercase">Hello <i class="brand-group" :class="{ neon: neonGroup, via: granVia, unlit: granVia ? !full && !activeZone : lightStep === 0 }">Group</i></span>
       </h1>
       <p class="headline">{{ t('home.headline') }}</p>
       <div class="actions">
