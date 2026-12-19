@@ -97,24 +97,25 @@ let request = 0
 const frame = computed(() => {
   const { viewBox, focus, baseline, showBase, fitStadium } = scene.value
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
-  const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
+  const portraitCibeles = showBase && portrait.value
   const mobileStadium = fitStadium && portrait.value
   const stadiumWidth = Math.min(width, ratio.value * height)
   const portraitPalace = scene.value.palaceLights && ratio.value < 0.8
   const h = fitStadium && !mobileStadium
     ? stadiumWidth / ratio.value
     : portraitPalace ? height / 0.76
-    : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
+    : showBase ? Math.max(width / ratio.value, height / (portraitCibeles ? 0.37 : 0.81)) : Math.min(height, width / ratio.value)
   const w = h * ratio.value
   const left = (width - w) * (w < width ? focus : 0.5)
   const top = mobileStadium
     ? (height - h) / 2 + h * 0.095
     : portraitPalace ? (height - h) * 0.2
-    : (height - h) * (fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
-  const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
+    : showBase ? -h * (portraitCibeles ? 0.09 : 0.012)
+    : (height - h) * (fitStadium ? 0.36 : 0.14)
+  const y = portraitCibeles ? baseline : Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
     width, height, w, h, left, top, y: fitStadium ? baseline : y,
-    size: mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
+    size: portraitCibeles ? 290 : mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
   }
@@ -277,7 +278,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
+  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium, 'cibeles-scene': scene.showBase }" aria-label="Madrid">
     <div ref="stage" class="stage" :class="{ over: hovered || cyclesLight }"
       @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
@@ -358,7 +359,7 @@ onBeforeUnmount(() => {
     <div class="welcome">
       <h1 class="font-display">
         <span>{{ t('home.welcome') }}</span>
-        <span class="block font-poppins font-black uppercase">Hello <i class="brand-group" :class="{ neon: neonGroup, via: granVia }">Group</i></span>
+        <span class="block font-poppins font-black uppercase">Hello <i class="brand-group" :class="{ neon: neonGroup, via: granVia, unlit: granVia && !full && !activeZone }">Group</i></span>
       </h1>
       <p class="headline">{{ t('home.headline') }}</p>
       <div class="actions">
@@ -504,6 +505,9 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .fade-leave-to { opacity:0 }
 .controls { position:absolute; inset:auto 2.5vw max(5svh,env(safe-area-inset-bottom)) ; display:flex; justify-content:center; pointer-events:none }
 .welcome { position:absolute; left:50%; top:56svh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8svh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
+@media (orientation:portrait) {
+  .cibeles-scene .welcome { top:clamp(62svh, calc(27svh + 66.67vw), 70svh) }
+}
 .welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
 .headline {
   width:fit-content;
@@ -548,6 +552,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
   text-shadow:none;
   filter:drop-shadow(0 1px 4px #0009);
 }
+.brand-group.unlit { color:#006BC7 }
 .brand-group.neon { color:transparent }
 @media(prefers-reduced-motion:no-preference) {
   .brand-group { transition:color .7s ease-in-out }
