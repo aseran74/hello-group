@@ -585,15 +585,15 @@ nav button:is([aria-current=true],:hover) img { opacity:1; filter:none }
 button:focus-visible { outline:2px solid white!important; outline-offset:4px!important }
 @media(max-width:850px) {
   .welcome { font-size:min(8.5vw,6svh,48px) }
-  .controls { grid-template-columns:1fr auto; row-gap:20px }
-  nav { grid-area:2/1/3/3; justify-self:center; gap:1vw }
-  nav button { width:min(17vw,80px); height:min(13vw,60px) }
   .color,p { font-size:12px }
 }
 @media(max-height:520px) and (orientation:landscape) {
   .welcome { font-size:6svh }
-  .controls { row-gap:2px; bottom:2svh }
-  nav button { height:42px }
+  .controls { bottom:2svh }
+}
+@media (max-width:850px), (max-height:520px) and (orientation:landscape) and (pointer:coarse) {
+  .controls { grid-template-columns:1fr auto }
+  .controls nav { display:none }
 }
 @media(prefers-reduced-motion:reduce) {
   image,.fade-enter-active,.fade-leave-active { transition:none }
