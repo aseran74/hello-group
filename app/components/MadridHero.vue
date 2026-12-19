@@ -18,7 +18,8 @@ const full = ref(false)
 const selectedStep = ref(0)
 const hoverStep = ref(0)
 const lightStep = computed(() => hoverStep.value || selectedStep.value)
-const activeZone = computed(() => hovered.value || pinned.value || keyboardZone.value)
+const scrollPreview = ref(false)
+const activeZone = computed(() => hovered.value || pinned.value || keyboardZone.value || (scrollPreview.value && granVia.value ? carrion : ''))
 const neonGroup = computed(() => granVia.value && (full.value || activeZone.value === carrion))
 const titleColors: Record<string, string[]> = {
   'cibeles-dorada': ['#f7d69a', '#c8a6ef'],
@@ -33,6 +34,7 @@ const titleColor = computed(() => {
 let hoverTimer: number | undefined
 
 function stopHover() {
+  scrollPreview.value = false
   window.clearTimeout(hoverTimer)
   hoverStep.value = 0
 }
@@ -138,12 +140,31 @@ function hit(event: PointerEvent) {
   })?.id ?? ''
 }
 
+let lastScrollY = 0
+let touchLayout: MediaQueryList
+function onScroll() {
+  const y = Math.max(0, window.scrollY)
+  const down = y > lastScrollY
+  lastScrollY = y
+  if (!root.value || !touchLayout.matches) return
+  const { top, bottom } = root.value.getBoundingClientRect()
+  if (top >= 0 || bottom <= 0) {
+    if (scrollPreview.value) stopHover()
+    return
+  }
+  // Manual selections and the five-second timer survive subsequent scroll events.
+  if (!down || scrollPreview.value || lightStep.value || full.value || activeZone.value) return
+  scrollPreview.value = true
+  if (cyclesLight.value) startHover()
+}
+
 let pointer: PointerEvent | undefined
 
 function trackPointer(event?: PointerEvent, newScene = false) {
   const entering = (newScene || !pointer) && event?.pointerType === 'mouse'
   pointer = event?.pointerType === 'mouse' ? event : undefined
-  if (!pointer) stopHover()
+  if (pointer && scrollPreview.value) stopHover()
+  if (!pointer && !scrollPreview.value) stopHover()
   else if (entering && cyclesLight.value) startHover()
   if (granVia.value && pointer) keyboardZone.value = pinned.value = ''
   hovered.value = pointer && !cyclesLight.value ? hit(pointer) : ''
@@ -193,7 +214,9 @@ function release(event: PointerEvent) {
     }
     if (granVia.value) keyboardZone.value = hovered.value = ''
     const id = hit(event)
-    pinned.value = id === pinned.value ? '' : id
+    const previous = activeZone.value
+    stopHover()
+    pinned.value = id === previous ? '' : id
     full.value = false
   }
 }
@@ -234,12 +257,16 @@ onMounted(() => {
   })
   observer.observe(root.value!)
   if (photo.value?.naturalWidth) photoReady()
+  lastScrollY = window.scrollY
+  touchLayout = window.matchMedia('(max-width: 1024px), (pointer: coarse)')
+  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('keydown', keyboard)
 })
 onBeforeUnmount(() => {
   stopHover()
   request++
   observer.disconnect()
+  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('keydown', keyboard)
 })
 </script>
@@ -335,7 +362,7 @@ onBeforeUnmount(() => {
       <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
         <span /><strong aria-live="polite">{{ nextLight }}</strong>
       </button>
-      <button v-else class="color" :aria-pressed="full" @click="pinned = ''; full = !full">
+      <button v-else class="color" :aria-pressed="full" @click="stopHover(); pinned = ''; full = !full">
         <span />{{ spanish ? 'Color completo' : 'Full color' }}
       </button>
     </div>
