@@ -424,7 +424,14 @@ onBeforeUnmount(() => {
   .wide img { transition:filter .65s ease, opacity .65s ease }
 }
 @media (min-width: 1024px) and (orientation: landscape) {
-  .madrid.stadium-scene { height:130dvh }
+  .madrid.stadium-scene { height:140dvh }
+  .shot.stadium { transform:translateY(7dvh) }
+}
+@media (min-width: 1024px) and (min-aspect-ratio: 2/1) {
+  .shot.stadium {
+    transform-origin:50% 36%;
+    transform:translateY(3dvh) scale(.84);
+  }
 }
 @media (max-aspect-ratio: 24/25) {
   .stadium-scene .arrow { top:46dvh }
@@ -505,7 +512,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
   margin:clamp(12px,2.4dvh,22px) auto 0;
   padding:.55em .9em;
   border-radius:1rem;
-  background:rgb(24 24 24 / 56%);
+  background:rgb(24 24 24 / 20%);
   backdrop-filter:blur(10px);
   font-size:clamp(16px,1.65vw,24px);
   line-height:1.35;
@@ -513,7 +520,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
   font-weight:600;
   white-space:normal;
   text-wrap:balance;
-  text-shadow:none;
+  text-shadow:0 1px 3px #000b;
 }
 .actions {
   display:flex;
