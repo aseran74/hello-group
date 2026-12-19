@@ -1,10 +1,24 @@
 import { granViaRegions } from './granVia'
 import originals from './madrid-scenes.json'
 
+declare const __HERO_VERSIONS__: Record<string, string>
+
+function webp(name: string) {
+  const file = name + '.webp'
+  return '/madrid-hero/' + file + '?v=' + __HERO_VERSIONS__[file]
+}
+
+export const portraitStadium = {
+  src: webp('bernabeu-movil'),
+  viewBox: '0 0 941 1672',
+  baseline: 672,
+  path: 'M130 811Q141 767 182 728Q225 690 341 651Q406 629 614 656Q769 677 827 721Q849 736 816 820L714 947Q658 1021 524 991L166 888Q143 883 139 834Z',
+}
+
 const framing: Record<string, { baseline: number, focus?: number, showBase?: boolean, fitStadium?: boolean }> = {
   'cibeles-dorada': { baseline: 306, showBase: true },
   'palacio-real': { baseline: 457 },
-  bernabeu: { baseline: 437, fitStadium: true, focus: 0.94 },
+  bernabeu: { baseline: 188, fitStadium: true },
   'plaza-mayor': { baseline: 451 },
   'gran-via': { baseline: 333, focus: 0.37 },
 }
@@ -21,7 +35,6 @@ export const madridScenes = orderedScenes.map(({ image, title, viewBox, path, co
   const palace = id === 'palacio-real'
   const plaza = id === 'plaza-mayor'
   const cibeles = id === 'cibeles-dorada'
-  const webp = (name: string) => '/madrid-hero/' + name + '.webp'
   return {
     id, title, viewBox, path,
     name: title.toLowerCase().replace(/(^| )\S/g, letter => letter.toUpperCase()),
@@ -29,7 +42,7 @@ export const madridScenes = orderedScenes.map(({ image, title, viewBox, path, co
     plazaLights: plaza ? ['plaza-dorada', 'plaza-mayor', 'plaza-morada'].map(webp) : null,
     src: webp(palace ? 'palacio-bn' : plaza ? 'plaza-bn' : id),
     purple: cibeles ? webp('cibeles-morada') : null,
-    thumb: base + '-small.webp',
+    thumb: webp(id + '-small'),
     showBase: frame?.showBase ?? false,
     fitStadium: frame?.fitStadium ?? false,
     focus: frame?.focus ?? 0.5,

@@ -1,7 +1,29 @@
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+
+// Only changed images receive a new URL on the next build.
+const heroDir = new URL('./public/madrid-hero/', import.meta.url)
+const heroVersions = Object.fromEntries(
+  readdirSync(heroDir).filter(file => file.endsWith('.webp')).map(file => [
+    file,
+    createHash('sha256').update(readFileSync(new URL(file, heroDir))).digest('hex').slice(0, 12),
+  ]),
+)
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+
+  vite: {
+    define: { __HERO_VERSIONS__: JSON.stringify(heroVersions) },
+  },
+
+  routeRules: {
+    '/madrid-hero/**': {
+      headers: { 'cache-control': 'public, max-age=2592000' },
+    },
+  },
 
   modules: [
     '@nuxtjs/tailwindcss',
@@ -9,7 +31,7 @@ export default defineNuxtConfig({
     'nuxt-auth-utils',
   ],
 
-  css: ['~/assets/css/main.css'],
+  features: { inlineStyles: true },
 
   tailwindcss: {
     cssPath: '~/assets/css/main.css',
@@ -21,12 +43,6 @@ export default defineNuxtConfig({
       title: 'Hello Group',
       htmlAttrs: { lang: 'es' },
       link: [
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Poppins:wght@900&family=Sora:wght@500;600;700;800&display=swap',
-        },
         { rel: 'icon', type: 'image/png', href: '/brand/logo.png' },
       ],
       meta: [

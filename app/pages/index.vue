@@ -93,9 +93,9 @@ useSeoMeta({
       </div>
     </section>
 
-    <HomeMission />
+    <LazyHomeMission hydrate-on-visible />
 
-    <HomeMoments />
+    <LazyHomeMoments hydrate-on-visible />
 
     <section class="px-4 pb-8 md:px-8 md:pb-12">
       <div class="page-shell overflow-hidden rounded-[2rem] bg-ink text-mist shadow-soft md:rounded-[2.5rem]">

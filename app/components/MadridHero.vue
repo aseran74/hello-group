@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { carrion } from '~/data/granVia'
-import { madridScenes as scenes } from '~/data/madridHero'
+import { madridScenes as scenes, portraitStadium } from '~/data/madridHero'
 
 const { locale, t } = useI18n()
 const localePath = useLocalePath()
@@ -13,7 +13,13 @@ const root = ref<HTMLElement>()
 const photo = ref<HTMLImageElement>()
 const uid = useId()
 const index = ref(0)
-const scene = computed(() => scenes[index.value]!)
+const portrait = ref(false)
+function sceneAt(position: number) {
+  const item = scenes[position]!
+  if (!item.fitStadium || !portrait.value) return item
+  return { ...item, ...portraitStadium, regions: [{ id: 'building', path: portraitStadium.path, hitMap: null }] }
+}
+const scene = computed(() => sceneAt(index.value))
 const granVia = computed(() => scene.value.id === 'gran-via')
 const keyboardZone = ref('')
 const hovered = ref('')
@@ -91,24 +97,23 @@ const frame = computed(() => {
   const { viewBox, focus, baseline, showBase, fitStadium } = scene.value
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   const visibleHeight = ratio.value < 1 ? 0.78 : 0.94
-  const stadiumHeight = Math.min(0.88, 0.35 + ratio.value * 0.32)
+  const mobileStadium = fitStadium && portrait.value
+  const stadiumWidth = Math.min(width, ratio.value * height)
   const portraitPalace = scene.value.palaceLights && ratio.value < 0.8
-  const h = fitStadium
-    ? height / stadiumHeight
+  const h = fitStadium && !mobileStadium
+    ? stadiumWidth / ratio.value
     : portraitPalace ? height / 0.76
     : showBase ? height / visibleHeight : Math.min(height, width / ratio.value)
   const w = h * ratio.value
   const left = (width - w) * (w < width ? focus : 0.5)
-  // Extend the dark sky above the stadium while keeping the stands above the controls.
-  const portraitStadium = fitStadium && ratio.value < 0.8
-  const top = portraitStadium
-    ? height - h * 0.84
+  const top = mobileStadium
+    ? (height - h) / 2 + h * 0.095
     : portraitPalace ? (height - h) * 0.2
     : (height - h) * (fitStadium ? 0.36 : showBase ? 0.24 : 0.14)
   const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
-    width, height, w, h, left, top, y: portraitStadium ? baseline : y,
-    size: Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
+    width, height, w, h, left, top, y: fitStadium ? baseline : y,
+    size: mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
   }
@@ -189,7 +194,7 @@ let target = 0
 async function select(next: number) {
   target = (next + scenes.length) % scenes.length
   const token = ++request
-  const item = scenes[target]!
+  const item = sceneAt(target)
   prepareMaps(item)
   const img = new Image()
   img.src = item.src
@@ -249,6 +254,7 @@ onMounted(() => {
   prepareMaps(scene.value)
   observer = new ResizeObserver(([entry]) => {
     if (!entry?.contentRect.height) return
+    portrait.value = window.innerHeight > window.innerWidth
     viewportHeight.value = entry.contentRect.height
     ratio.value = entry.contentRect.width / entry.contentRect.height
     measured.value = true
@@ -289,6 +295,25 @@ onBeforeUnmount(() => {
           </svg>
           <svg v-else :viewBox="scene.viewBox" aria-hidden="true">
             <defs>
+              <template v-if="scene.fitStadium">
+                <linearGradient :id="uid + '-sombra'" x2="0" y2="1"><stop stop-opacity=".85"/><stop offset="1" stop-opacity="0"/></linearGradient>
+                <filter :id="uid + '-violeta'" color-interpolation-filters="sRGB">
+                  <feColorMatrix type="saturate" values="0"/>
+                  <feComponentTransfer>
+                    <feFuncR type="table" tableValues="0 .24 .52 .72 .82 .88 .95 .99 1"/>
+                    <feFuncG type="table" tableValues="0 .035 .12 .25 .39 .55 .7 .86 1"/>
+                    <feFuncB type="table" tableValues="0 .48 .92 1 1 1 1 1 1"/>
+                  </feComponentTransfer>
+                </filter>
+                <filter :id="uid + '-azul'" color-interpolation-filters="sRGB">
+                  <feColorMatrix type="saturate" values="0"/>
+                  <feComponentTransfer>
+                    <feFuncR type="table" tableValues="0 .01 .02 .045 .1 .24 .45 .76 1"/>
+                    <feFuncG type="table" tableValues="0 .12 .32 .52 .68 .79 .9 .95 1"/>
+                    <feFuncB type="table" tableValues="0 .45 .98 1 1 1 1 1 1"/>
+                  </feComponentTransfer>
+                </filter>
+              </template>
               <mask :id="uid + scene.id" maskUnits="userSpaceOnUse" :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h">
                 <rect :x="frame.left" :width="frame.w" :y="frame.top" :height="frame.h" fill="white" />
                 <path :d="scene.path" fill="black" />
@@ -305,14 +330,23 @@ onBeforeUnmount(() => {
                 class="palace-light" :opacity="lightStep === i + 1 ? 1 : 0" />
             </g>
             <PlazaMayorLights v-if="scene.plazaLights" :sources="scene.plazaLights" :step="lightStep" />
-            <image v-for="region in scene.regions" :key="region.id" :href="scene.src"
+            <g v-if="scene.fitStadium">
+              <rect :width="frame.width" :height="portrait ? 760 : 290" :fill="'url(#' + uid + '-sombra)'" />
+              <g :clip-path="'url(#' + uid + scene.id + 'building)'">
+                <image :href="scene.src" width="100%" height="100%" filter="grayscale(1)" />
+                <image v-for="(tone, i) in ['violeta', 'azul']" :key="tone" :href="scene.src"
+                  width="100%" height="100%" :filter="'url(#' + uid + '-' + tone + ')'"
+                  :opacity="Number(lightStep === i + 1)" />
+              </g>
+            </g>
+            <image v-for="region in (scene.fitStadium ? [] : scene.regions)" :key="region.id" :href="scene.src"
               width="100%" height="100%"
               :clip-path="region.hitMap ? undefined : 'url(#' + uid + scene.id + region.id + ')'"
-              :opacity="scene.fitStadium ? Number(lightStep > 0) : pinned === region.id || hovered === region.id ? 1 : 0" />
+              :opacity="pinned === region.id || hovered === region.id ? 1 : 0" />
             <image v-if="!cyclesLight" :href="scene.src" width="100%" height="100%" :opacity="full ? 1 : 0" />
             <g :mask="'url(#' + uid + scene.id + ')'">
               <text :x="frame.left + frame.w / 2" :y="frame.y" :font-size="frame.size"
-                :textLength="frame.w * 0.95" lengthAdjust="spacingAndGlyphs" text-anchor="middle"
+                :textLength="scene.fitStadium ? Math.min(841, frame.w * 0.95) : frame.w * 0.95" lengthAdjust="spacingAndGlyphs" text-anchor="middle"
                 fill="white" :stroke="cyclesLight ? undefined : 'white'"
                 :stroke-width="cyclesLight ? undefined : '.035em'" opacity=".26">{{ scene.title }}</text>
             </g>
@@ -389,16 +423,16 @@ onBeforeUnmount(() => {
 @media(prefers-reduced-motion:no-preference) {
   .wide img { transition:filter .65s ease, opacity .65s ease }
 }
+@media (min-width: 1024px) and (orientation: landscape) {
+  .madrid.stadium-scene { height:130dvh }
+}
 @media (max-aspect-ratio: 24/25) {
-  .madrid.stadium-scene { height:110dvh }
   .stadium-scene .arrow { top:46dvh }
 
   .palace { mask-image:linear-gradient(transparent, black 12%, black 86%, transparent) }
 }
 .wide svg,.stadium svg { overflow:visible }
 .stadium img { filter:grayscale(1) brightness(.77) }
-.stadium image { filter:hue-rotate(68deg) saturate(1.45) brightness(1.12) }
-.stadium[data-step="2"] image { filter:hue-rotate(0deg) saturate(1) brightness(1) }
 .shot[data-step] text {
   fill:var(--title-color);
   opacity:0.17;
@@ -444,8 +478,8 @@ onBeforeUnmount(() => {
     transition:fill 0.7s ease-in-out, opacity 0.7s ease-in-out, filter 0.7s ease-in-out;
   }
 }
-.stadium img,.stadium image {
-  mask-image:linear-gradient(to bottom,transparent,black 22%,black 92%,transparent),
+.stadium img,.stadium svg {
+  mask-image:linear-gradient(to bottom,transparent,black 14%,black 92%,transparent),
     linear-gradient(to right,transparent,black 4%,black 96%,transparent);
   mask-composite:intersect;
 }
