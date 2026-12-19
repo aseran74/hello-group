@@ -10,6 +10,7 @@ useHead({
 })
 const measured = ref(false)
 const root = ref<HTMLElement>()
+const stage = ref<HTMLElement>()
 const photo = ref<HTMLImageElement>()
 const uid = useId()
 const index = ref(0)
@@ -259,7 +260,7 @@ onMounted(() => {
     ratio.value = entry.contentRect.width / entry.contentRect.height
     measured.value = true
   })
-  observer.observe(root.value!)
+  observer.observe(stage.value!)
   if (photo.value?.naturalWidth) photoReady()
   lastScrollY = window.scrollY
   touchLayout = window.matchMedia('(max-width: 1024px), (pointer: coarse)')
@@ -277,7 +278,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
-    <div class="stage" :class="{ over: hovered || cyclesLight }"
+    <div ref="stage" class="stage" :class="{ over: hovered || cyclesLight }"
       @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
       @pointerleave="trackPointer(); start = undefined"
@@ -381,23 +382,20 @@ onBeforeUnmount(() => {
       </svg>
     </button>
     <div class="controls">
-      <div aria-live="polite">
-        <h2>{{ scene.name }}</h2>
-        <p>{{ spanish ? 'Madrid, España' : 'Madrid, Spain' }}</p>
-      </div>
+      <span class="sr-only" aria-live="polite">{{ scene.name }}</span>
       <nav :aria-label="spanish ? 'Monumentos' : 'Landmarks'">
         <button v-for="(item, i) in scenes" :key="item.id" :aria-label="item.name"
           :aria-current="i === index" @click="select(i)">
           <img :src="item.thumb" alt="" fetchpriority="low" decoding="async">
         </button>
       </nav>
-      <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
-        <span /><strong aria-live="polite">{{ nextLight }}</strong>
-      </button>
-      <button v-else class="color" :aria-pressed="full" @click="stopHover(); pinned = ''; full = !full">
-        <span />{{ spanish ? 'Color completo' : 'Full color' }}
-      </button>
     </div>
+    <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
+      <span /><strong aria-live="polite">{{ nextLight }}</strong>
+    </button>
+    <button v-else class="color" :aria-pressed="full" @click="stopHover(); pinned = ''; full = !full">
+      <span />{{ spanish ? 'Color completo' : 'Full color' }}
+    </button>
   </section>
 </template>
 
@@ -504,7 +502,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .fade-enter-from { opacity:0 }
 .fade-leave-active { transition:opacity .75s step-end }
 .fade-leave-to { opacity:0 }
-.controls { position:absolute; inset:auto 2.5vw max(5svh,env(safe-area-inset-bottom)) ; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
+.controls { position:absolute; inset:auto 2.5vw max(5svh,env(safe-area-inset-bottom)) ; display:flex; justify-content:center; pointer-events:none }
 .welcome { position:absolute; left:50%; top:56svh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8svh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
 .welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
 .headline {
@@ -572,27 +570,38 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .arrow svg { inset:20%; width:60%; height:60%; filter:drop-shadow(0 1px 3px #000) }
 .next svg { transform:rotate(180deg) }
 .arrow:hover { background:radial-gradient(#000d,transparent 72%) }
-h2 { font-size:clamp(22px,2.4vw,44px); font-weight:600; letter-spacing:-.045em; line-height:1.15 }
-.controls p { font-size:14px; color:#ddd; margin-top:4px }
 nav,.color { display:flex; gap:8px; align-items:center; pointer-events:auto }
 nav button { width:clamp(58px,6vw,104px); height:clamp(46px,4.2vw,72px); padding:3px }
 nav img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); opacity:.88 }
 nav button[aria-current=true] { outline:1px solid white; outline-offset:-1px }
 nav button:is([aria-current=true],:hover) img { opacity:1; filter:none }
-.color { justify-self:end; min-height:44px; font-size:14px }
+.color {
+  position:absolute;
+  right:max(2.5vw, env(safe-area-inset-right));
+  top:calc(100svh - max(3svh, env(safe-area-inset-bottom)));
+  transform:translateY(-100%);
+  min-height:44px;
+  padding:0 14px;
+  border-radius:999px;
+  background:rgb(0 0 0 / 45%);
+  backdrop-filter:blur(8px);
+  font-size:14px;
+}
 .color span { width:20px; height:20px; border-radius:50%; background:conic-gradient(#ff6565,#ffd870,#77ebbd,#649fff,#c687fa,#ff6565) }
 .color[aria-pressed=true] span { box-shadow:0 0 0 2px black,0 0 0 3px white }
 button:focus-visible { outline:2px solid white!important; outline-offset:4px!important }
 @media(max-width:850px) {
   .welcome { font-size:min(8.5vw,6svh,48px) }
-  .color,p { font-size:12px }
+  .color { font-size:12px }
 }
 @media(max-height:520px) and (orientation:landscape) {
   .welcome { font-size:6svh }
   .controls { bottom:2svh }
 }
 @media (max-width:850px), (max-height:520px) and (orientation:landscape) and (pointer:coarse) {
-  .controls { grid-template-columns:1fr auto }
+  /* Preserve the photo crop while removing the space formerly used by thumbnails. */
+  .madrid { height:100svh }
+  .stage { height:120svh }
   .controls nav { display:none }
 }
 @media(prefers-reduced-motion:reduce) {
