@@ -18,18 +18,17 @@ export const madridScenes = orderedScenes.map(({ image, title, viewBox, path, co
   const id = image.replace(/\.png$/, '')
   const base = `/madrid-hero/${id}`
   const frame = framing[id]
-  const palace = id === 'palacio-real' ? '/Madridluz/Palacio-Real-Cursor%20(2)/palacio-real/' : null
-  const plaza = id === 'plaza-mayor' ? '/Madridluz/Plaza-Mayor-Cursor/' : null
-  const cibeles = id === 'cibeles-dorada' ? '/Madridluz/Cibeles-Cursor/cibeles/' : null
+  const palace = id === 'palacio-real'
+  const plaza = id === 'plaza-mayor'
+  const cibeles = id === 'cibeles-dorada'
+  const webp = (name: string) => '/madrid-hero/' + name + '.webp'
   return {
     id, title, viewBox, path,
     name: title.toLowerCase().replace(/(^| )\S/g, letter => letter.toUpperCase()),
-    palaceLights: palace ? ['01-dorado.png', '02-arcos-morados.png', '03-morado.png'].map(file => palace + file) : null,
-    plazaLights: plaza ? ['01-dorada.png', '02-roja.png', '03-morada.png'].map(file => plaza + file) : null,
-    src: id === 'gran-via' ? '/Gran-Via-Despejada/gran-via/gran-via.png' : palace || plaza ? (palace ?? plaza) + '00-bn.png' : id === 'bernabeu'
-      ? '/Madridluz/Bernabeu-Neon-Cursor/bernabeu/bernabeu-azul.png'
-      : cibeles ? cibeles + image : base + '.webp',
-    purple: cibeles ? cibeles + 'cibeles-morada.png' : null,
+    palaceLights: palace ? ['palacio-dorado', 'palacio-real', 'palacio-morado'].map(webp) : null,
+    plazaLights: plaza ? ['plaza-dorada', 'plaza-mayor', 'plaza-morada'].map(webp) : null,
+    src: webp(palace ? 'palacio-bn' : plaza ? 'plaza-bn' : id),
+    purple: cibeles ? webp('cibeles-morada') : null,
     thumb: base + '-small.webp',
     showBase: frame?.showBase ?? false,
     fitStadium: frame?.fitStadium ?? false,

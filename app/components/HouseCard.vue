@@ -5,6 +5,7 @@ const props = withDefaults(
   defineProps<{
     house: LocalizedHouse
     index?: number
+    deferCover?: boolean
     /** En escritorio, foto a todo el ancho (formato más panorámico) */
     wide?: boolean
     /** Carrusel automático de fotos de la galería */
@@ -131,6 +132,8 @@ onUnmounted(() => {
         :alt="house.name"
         class="h-full w-full object-cover transition duration-300 ease-out motion-safe:group-hover:scale-[1.03]"
         loading="lazy"
+        decoding="async"
+        :fetchpriority="deferCover ? 'low' : 'auto'"
       >
 
       <div class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/85 via-black/30 to-transparent md:from-black/90 md:via-black/35" />

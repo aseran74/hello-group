@@ -27,5 +27,21 @@ for scene in scenes:
         hits = sums[17:, 17:] - sums[:-17, 17:] - sums[17:, :-17] + sums[:-17, :-17] > 30
         hits[263:304, 769:806] = True
         Image.fromarray(hits).save(out / f'{name}-hit.png')
+# Additional lighting layers share the source pixel grid with their SVG masks.
+layers = {
+    'cibeles-morada': 'Cibeles-Cursor/cibeles/cibeles-morada',
+    'palacio-bn': 'Palacio-Real-Cursor (2)/palacio-real/00-bn',
+    'palacio-dorado': 'Palacio-Real-Cursor (2)/palacio-real/01-dorado',
+    'palacio-morado': 'Palacio-Real-Cursor (2)/palacio-real/03-morado',
+    'plaza-bn': 'Plaza-Mayor-Cursor/00-bn',
+    'plaza-dorada': 'Plaza-Mayor-Cursor/01-dorada',
+    'plaza-morada': 'Plaza-Mayor-Cursor/03-morada',
+}
+for name, path in layers.items():
+    photo = Image.open(source / (path + '.png')).convert('RGB')
+    if name == 'cibeles-morada':
+        photo = photo.resize((1536, 1024))
+    photo.save(out / f'{name}.webp', quality=89)
+
 (root / 'app/data/madrid-scenes.json').write_text(
     json.dumps(scenes, indent=2, ensure_ascii=False) + '\n', encoding='utf8')

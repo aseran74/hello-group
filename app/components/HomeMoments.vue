@@ -53,7 +53,7 @@ const moments = computed(() => [
                 :src="moment.src"
                 :alt="moment.title"
                 class="h-full w-full object-cover transition duration-700 ease-expo group-hover:scale-[1.04]"
-                loading="eager"
+                loading="lazy" fetchpriority="low"
                 decoding="async"
               >
               <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />

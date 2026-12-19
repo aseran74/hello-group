@@ -3,6 +3,7 @@ import { carrion, granViaRegions } from '~/data/granVia'
 
 const props = defineProps<{
   src: string
+  measured: boolean
   active: string
   full: boolean
   frame: { left: number, w: number, y: number, size: number }
@@ -75,7 +76,7 @@ function visible(id: string) {
       :aria-pressed="full || active === region.id" :class="{ on: full || active === region.id }"
       @keydown.enter.prevent="emit('activate', region.id)" @keydown.space.prevent="emit('activate', region.id)"
       @focus="emit('activate', region.id)" @blur="emit('leaveKeyboard')" />
-    <g :mask="'url(#' + uid + '-sky)'" aria-hidden="true">
+    <g v-if="measured" :mask="'url(#' + uid + '-sky)'" aria-hidden="true">
       <use :href="'#' + uid + '-title'" fill="white" opacity=".21" />
       <use :href="'#' + uid + '-title'" class="glow" :class="{ on: warm }" fill="#ffe2a3" />
       <use :href="'#' + uid + '-title'" class="glow" :class="{ on: neon }" :fill="'url(#' + uid + '-neon)'" />

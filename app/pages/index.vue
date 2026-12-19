@@ -4,8 +4,10 @@ const localePath = useLocalePath()
 const { fetchHouses } = useHouses()
 const { fetchFaqs } = useFaqs()
 
-const { data: houses } = await useAsyncData('home-houses', () => fetchHouses())
-const { data: faqs } = await useAsyncData('home-faqs', () => fetchFaqs({ publishedOnly: true }))
+const [{ data: houses }, { data: faqs }] = await Promise.all([
+  useAsyncData('home-houses', () => fetchHouses()),
+  useAsyncData('home-faqs', () => fetchFaqs({ publishedOnly: true })),
+])
 
 const apartmentHomes = computed(() =>
   (houses.value || []).filter((h) => (h.apartments?.length || 0) > 0),
@@ -57,6 +59,7 @@ useSeoMeta({
               v-for="(house, i) in apartmentHomes"
               :key="`apt-${house.id}`"
               :house="house"
+              defer-cover
               :index="i"
             />
           </div>
@@ -76,6 +79,7 @@ useSeoMeta({
               v-for="(house, i) in roomHomes"
               :key="`room-${house.id}`"
               :house="house"
+              defer-cover
               :index="i"
             />
           </div>

@@ -5,6 +5,10 @@ import { madridScenes as scenes } from '~/data/madridHero'
 const { locale, t } = useI18n()
 const localePath = useLocalePath()
 const spanish = computed(() => locale.value === 'es')
+useHead({
+  link: [{ rel: 'preload', as: 'image', href: scenes[0]!.src, fetchpriority: 'high' }],
+})
+const measured = ref(false)
 const root = ref<HTMLElement>()
 const photo = ref<HTMLImageElement>()
 const uid = useId()
@@ -172,7 +176,6 @@ function trackPointer(event?: PointerEvent, newScene = false) {
 
 function photoReady(event?: Event) {
   if (event && event.target !== photo.value) return
-  preloadNext()
   trackPointer(pointer, true)
 }
 function clearLight() {
@@ -241,12 +244,6 @@ function keyboard(event: KeyboardEvent) {
   }
 }
 
-function preloadNext() {
-  const img = new Image()
-  img.fetchPriority = 'low'
-  img.src = scenes[(index.value + 1) % scenes.length]!.src
-}
-
 onMounted(() => {
   context = document.createElement('canvas').getContext('2d')
   prepareMaps(scene.value)
@@ -254,6 +251,7 @@ onMounted(() => {
     if (!entry?.contentRect.height) return
     viewportHeight.value = entry.contentRect.height
     ratio.value = entry.contentRect.width / entry.contentRect.height
+    measured.value = true
   })
   observer.observe(root.value!)
   if (photo.value?.naturalWidth) photoReady()
@@ -280,13 +278,13 @@ onBeforeUnmount(() => {
       @pointerdown="($event.isPrimary && !$event.button) && (start = { x: $event.clientX, y: $event.clientY })"
       @pointercancel="start = undefined" @pointerup="release">
       <Transition name="fade">
-        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="frame.style">
+        <div :key="scene.id" class="shot" :data-step="cyclesLight ? lightStep : undefined" :class="{ via: granVia, wide: scene.showBase, stadium: scene.fitStadium, plaza: scene.plazaLights, palace: scene.palaceLights }" :style="granVia ? undefined : frame.style">
           <img ref="photo" :src="scene.src" :class="{ lit: scene.purple && lightStep > 0 }"
             alt="" fetchpriority="high" @load="photoReady">
           <img v-if="scene.purple" :src="scene.purple" alt="" class="purple"
             :class="{ lit: lightStep > 0, visibleLight: lightStep === 2 }">
           <svg v-if="granVia" :viewBox="scene.viewBox" role="group" aria-label="Gran Vía">
-            <GranViaLights :src="scene.src" :frame="frame" :active="activeZone" :full="full"
+            <GranViaLights :measured="measured" :src="scene.src" :frame="frame" :active="activeZone" :full="full"
               @activate="activateVia" @leave-keyboard="keyboardZone = ''" />
           </svg>
           <svg v-else :viewBox="scene.viewBox" aria-hidden="true">
@@ -356,7 +354,7 @@ onBeforeUnmount(() => {
       <nav :aria-label="spanish ? 'Monumentos' : 'Landmarks'">
         <button v-for="(item, i) in scenes" :key="item.id" :aria-label="item.name"
           :aria-current="i === index" @click="select(i)">
-          <img :src="item.thumb" alt="">
+          <img :src="item.thumb" alt="" fetchpriority="low" decoding="async">
         </button>
       </nav>
       <button v-if="cyclesLight" type="button" class="color cycle" @click="cycleLight">
@@ -375,6 +373,14 @@ onBeforeUnmount(() => {
 .stage { pointer-events:auto; touch-action:pan-y pinch-zoom; user-select:none }
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
+/* Match the initial cover crop before Vue measures the viewport. */
+.shot.via {
+  width:max(100%, calc(120dvh * 1672 / 941));
+  height:auto;
+  aspect-ratio:1672 / 941;
+  inset:14% auto auto 37%;
+  transform:translate(-37%, -14%);
+}
 .shot img { object-fit:cover; filter:grayscale(1) }
 .wide img.lit { filter:none }
 .wide .purple { opacity:0 }
