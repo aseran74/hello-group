@@ -13,7 +13,8 @@ scenes = json.loads((source / 'scenes.json').read_text(encoding='utf8'))
 for scene in scenes:
     name = Path(scene['image']).stem
     _, _, w, h = map(int, scene['viewBox'].split())
-    photo = Image.open(source / scene['image']).convert('RGB').resize((w, h))
+    folder = root / 'public/Gran-Via-Despejada/gran-via' if name == 'gran-via' else source
+    photo = Image.open(folder / scene['image']).convert('RGB').resize((w, h))
     photo.save(out / f'{name}.webp', quality=89)
     thumb = photo.copy()
     thumb.thumbnail((200, 150))
