@@ -402,14 +402,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.madrid { position:relative; isolation:isolate; overflow:hidden; width:100vw; max-width:100%; height:120dvh; background:#000; color:white }
+/* Keep the photo, SVG and controls stable as mobile browser bars collapse. */
+.madrid { position:relative; isolation:isolate; overflow:hidden; width:100vw; max-width:100%; height:120svh; background:#000; color:white }
 .stage,.stage::after,.shot,.shot img,svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .stage { pointer-events:auto; touch-action:pan-y pinch-zoom; user-select:none }
 .over { cursor:pointer }
 .stage::after { content:''; background:linear-gradient(transparent 58%,#000e 98%) }
 /* Match the initial cover crop before Vue measures the viewport. */
 .shot.via {
-  width:max(100%, calc(120dvh * 1672 / 941));
+  width:max(100%, calc(120svh * 1672 / 941));
   height:auto;
   aspect-ratio:1672 / 941;
   inset:14% auto auto 37%;
@@ -424,17 +425,17 @@ onBeforeUnmount(() => {
   .wide img { transition:filter .65s ease, opacity .65s ease }
 }
 @media (min-width: 1024px) and (orientation: landscape) {
-  .madrid.stadium-scene { height:140dvh }
-  .shot.stadium { transform:translateY(7dvh) }
+  .madrid.stadium-scene { height:140svh }
+  .shot.stadium { transform:translateY(7svh) }
 }
 @media (min-width: 1024px) and (min-aspect-ratio: 2/1) {
   .shot.stadium {
     transform-origin:50% 36%;
-    transform:translateY(3dvh) scale(.84);
+    transform:translateY(3svh) scale(.84);
   }
 }
 @media (max-aspect-ratio: 24/25) {
-  .stadium-scene .arrow { top:46dvh }
+  .stadium-scene .arrow { top:46svh }
 
   .palace { mask-image:linear-gradient(transparent, black 12%, black 86%, transparent) }
 }
@@ -503,13 +504,13 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .fade-enter-from { opacity:0 }
 .fade-leave-active { transition:opacity .75s step-end }
 .fade-leave-to { opacity:0 }
-.controls { position:absolute; inset:auto 2.5vw max(5dvh,env(safe-area-inset-bottom)) ; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
-.welcome { position:absolute; left:50%; top:56dvh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8dvh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
+.controls { position:absolute; inset:auto 2.5vw max(5svh,env(safe-area-inset-bottom)) ; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
+.welcome { position:absolute; left:50%; top:56svh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8svh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
 .welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
 .headline {
   width:fit-content;
   max-width:min(90vw, 42rem);
-  margin:clamp(12px,2.4dvh,22px) auto 0;
+  margin:clamp(12px,2.4svh,22px) auto 0;
   padding:.55em .9em;
   border-radius:1rem;
   background:rgb(24 24 24 / 20%);
@@ -526,7 +527,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
   display:flex;
   justify-content:center;
   gap:12px;
-  margin-top:clamp(16px,3.5dvh,36px);
+  margin-top:clamp(16px,3.5svh,36px);
   letter-spacing:normal;
   line-height:1.4;
   text-shadow:none;
@@ -566,7 +567,7 @@ image,.fade-enter-active { transition:opacity .75s ease }
   from { opacity:0; transform:translateY(.45em) }
   to { opacity:1; transform:translateY(0) }
 }
-.arrow { position:absolute; top:50dvh; transform:translateY(-50%); left:1.5vw; width:clamp(48px,5vw,76px); aspect-ratio:1; color:white; background:radial-gradient(#0009,transparent 70%) }
+.arrow { position:absolute; top:50svh; transform:translateY(-50%); left:1.5vw; width:clamp(48px,5vw,76px); aspect-ratio:1; color:white; background:radial-gradient(#0009,transparent 70%) }
 .arrow.next { left:auto; right:1.5vw }
 .arrow svg { inset:20%; width:60%; height:60%; filter:drop-shadow(0 1px 3px #000) }
 .next svg { transform:rotate(180deg) }
@@ -583,15 +584,15 @@ nav button:is([aria-current=true],:hover) img { opacity:1; filter:none }
 .color[aria-pressed=true] span { box-shadow:0 0 0 2px black,0 0 0 3px white }
 button:focus-visible { outline:2px solid white!important; outline-offset:4px!important }
 @media(max-width:850px) {
-  .welcome { font-size:min(8.5vw,6dvh,48px) }
+  .welcome { font-size:min(8.5vw,6svh,48px) }
   .controls { grid-template-columns:1fr auto; row-gap:20px }
   nav { grid-area:2/1/3/3; justify-self:center; gap:1vw }
   nav button { width:min(17vw,80px); height:min(13vw,60px) }
   .color,p { font-size:12px }
 }
 @media(max-height:520px) and (orientation:landscape) {
-  .welcome { font-size:6dvh }
-  .controls { row-gap:2px; bottom:2dvh }
+  .welcome { font-size:6svh }
+  .controls { row-gap:2px; bottom:2svh }
   nav button { height:42px }
 }
 @media(prefers-reduced-motion:reduce) {
