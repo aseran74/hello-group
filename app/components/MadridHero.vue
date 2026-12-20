@@ -99,16 +99,15 @@ const frame = computed(() => {
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
   // The portrait photos share one frame. SVG slice matches object-fit: cover.
   if (portrait.value && !granVia.value) {
-    const photoHeight = 0.59
-    const aspect = ratio.value / photoHeight
+    const aspect = ratio.value * 1.2 // The stage is 120svh, the visible photo is 100svh.
     const w = Math.min(width, height * aspect)
     const h = w / aspect
     const left = (width - w) / 2
     const top = (height - h) / 2
     return {
-      width, height, w, h, left, top, y: baseline,
+      width, height, w, h, left, top, y: Math.min(baseline, top + h * 0.39),
       size: fitStadium ? 156 : Math.min(290, w * 0.26),
-      style: { width: '100%', height: photoHeight * 100 + '%', left: '0', top: '22%' },
+      style: { width: '100%', height: '100svh', left: '0', top: '0' },
     }
   }
   const stadiumWidth = Math.min(width, ratio.value * height)
@@ -286,7 +285,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium, 'framed-scene': !granVia }" aria-label="Madrid">
+  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium }" aria-label="Madrid">
     <div ref="stage" class="stage" :class="{ over: hovered || cyclesLight }"
       @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
@@ -615,7 +614,6 @@ button:focus-visible { outline:2px solid white!important; outline-offset:4px!imp
 @media (orientation:portrait) {
   .shot:not(.via) { overflow:hidden; mask-image:linear-gradient(transparent, black 10%, black 94%, transparent) }
   .shot.stadium img,.shot.stadium svg,.shot.wide img { mask-image:none }
-  .framed-scene .stage::after { background:linear-gradient(transparent 69%, #000b 82%) }
 }
 @media(prefers-reduced-motion:reduce) {
   image,.fade-enter-active,.fade-leave-active { transition:none }
