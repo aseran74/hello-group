@@ -104,18 +104,21 @@ const frame = computed(() => {
   const h = fitStadium && !mobileStadium
     ? stadiumWidth / ratio.value
     : portraitPalace ? height / 0.76
-    : showBase ? Math.max(width / ratio.value, height / (portraitCibeles ? 0.37 : 0.81)) : Math.min(height, width / ratio.value)
+    : portraitCibeles ? height / 0.59
+    : showBase ? Math.max(width / ratio.value, height / 0.81)
+    : Math.min(height, width / ratio.value)
   const w = h * ratio.value
   const left = (width - w) * (w < width ? focus : 0.5)
   const top = mobileStadium
     ? (height - h) / 2 + h * 0.095
     : portraitPalace ? (height - h) * 0.2
-    : showBase ? -h * (portraitCibeles ? 0.09 : 0.012)
+    : portraitCibeles ? height - h * 0.81
+    : showBase ? -h * 0.012
     : (height - h) * (fitStadium ? 0.36 : 0.14)
   const y = portraitCibeles ? baseline : Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
     width, height, w, h, left, top, y: fitStadium ? baseline : y,
-    size: portraitCibeles ? 290 : mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
+    size: portraitCibeles ? Math.min(290, w * 0.26) : mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
   }
@@ -505,9 +508,6 @@ image,.fade-enter-active { transition:opacity .75s ease }
 .fade-leave-to { opacity:0 }
 .controls { position:absolute; inset:auto 2.5vw max(5svh,env(safe-area-inset-bottom)) ; display:flex; justify-content:center; pointer-events:none }
 .welcome { position:absolute; left:50%; top:56svh; width:100%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; pointer-events:none; font-size:clamp(30px,min(6vw,8svh),76px); font-weight:700; line-height:1.02; letter-spacing:-.045em; text-shadow:0 2px 18px #000,0 1px 4px #0009 }
-@media (orientation:portrait) {
-  .cibeles-scene .welcome { top:clamp(62svh, calc(27svh + 66.67vw), 70svh) }
-}
 .welcome h1 { font-size:inherit; font-weight:inherit; line-height:inherit }
 .headline {
   width:fit-content;
@@ -608,6 +608,10 @@ button:focus-visible { outline:2px solid white!important; outline-offset:4px!imp
   .madrid { height:100svh }
   .stage { height:120svh }
   .controls nav { display:none }
+}
+@media (orientation:portrait) {
+  .cibeles-scene .arrow { top:70svh }
+  .cibeles-scene .stage::after { background:linear-gradient(transparent 69%, #000b 82%) }
 }
 @media(prefers-reduced-motion:reduce) {
   image,.fade-enter-active,.fade-leave-active { transition:none }
