@@ -97,28 +97,33 @@ let request = 0
 const frame = computed(() => {
   const { viewBox, focus, baseline, showBase, fitStadium } = scene.value
   const [, , width, height] = viewBox.split(' ').map(Number) as [number, number, number, number]
-  const portraitCibeles = showBase && portrait.value
-  const mobileStadium = fitStadium && portrait.value
+  // The portrait photos share one frame. SVG slice matches object-fit: cover.
+  if (portrait.value && !granVia.value) {
+    const photoHeight = 0.59
+    const aspect = ratio.value / photoHeight
+    const w = Math.min(width, height * aspect)
+    const h = w / aspect
+    const left = (width - w) / 2
+    const top = (height - h) / 2
+    return {
+      width, height, w, h, left, top, y: baseline,
+      size: fitStadium ? 156 : Math.min(290, w * 0.26),
+      style: { width: '100%', height: photoHeight * 100 + '%', left: '0', top: '22%' },
+    }
+  }
   const stadiumWidth = Math.min(width, ratio.value * height)
-  const portraitPalace = scene.value.palaceLights && ratio.value < 0.8
-  const h = fitStadium && !mobileStadium
+  const h = fitStadium
     ? stadiumWidth / ratio.value
-    : portraitPalace ? height / 0.76
-    : portraitCibeles ? height / 0.59
     : showBase ? Math.max(width / ratio.value, height / 0.81)
     : Math.min(height, width / ratio.value)
   const w = h * ratio.value
   const left = (width - w) * (w < width ? focus : 0.5)
-  const top = mobileStadium
-    ? (height - h) / 2 + h * 0.095
-    : portraitPalace ? (height - h) * 0.2
-    : portraitCibeles ? height - h * 0.81
-    : showBase ? -h * 0.012
+  const top = showBase ? -h * 0.012
     : (height - h) * (fitStadium ? 0.36 : 0.14)
-  const y = portraitCibeles ? baseline : Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
+  const y = Math.max(top + h * 0.32, Math.min(baseline, top + h * 0.59))
   return {
     width, height, w, h, left, top, y: fitStadium ? baseline : y,
-    size: portraitCibeles ? Math.min(290, w * 0.26) : mobileStadium ? 156 : fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
+    size: fitStadium ? 175 : Math.min((y - top - Math.max(h * 0.13, Math.min(h * 0.19, 84 * h / viewportHeight.value))) / 0.74, w * 0.46, h * 0.39),
     style: { width: width / w * 100 + '%', height: height / h * 100 + '%',
       left: -left / w * 100 + '%', top: -top / h * 100 + '%' },
   }
@@ -281,7 +286,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium, 'cibeles-scene': scene.showBase }" aria-label="Madrid">
+  <section ref="root" class="madrid" :style="{ '--title-color': titleColor }" :class="{ 'stadium-scene': scene.fitStadium, 'framed-scene': !granVia }" aria-label="Madrid">
     <div ref="stage" class="stage" :class="{ over: hovered || cyclesLight }"
       @pointerenter="trackPointer($event)"
       @pointermove="trackPointer($event)"
@@ -298,7 +303,7 @@ onBeforeUnmount(() => {
             <GranViaLights :measured="measured" :src="scene.src" :frame="frame" :active="activeZone" :full="full"
               @activate="activateVia" @leave-keyboard="keyboardZone = ''" />
           </svg>
-          <svg v-else :viewBox="scene.viewBox" aria-hidden="true">
+          <svg v-else :viewBox="scene.viewBox" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs>
               <template v-if="scene.fitStadium">
                 <linearGradient :id="uid + '-sombra'" x2="0" y2="1"><stop stop-opacity=".85"/><stop offset="1" stop-opacity="0"/></linearGradient>
@@ -437,8 +442,6 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-aspect-ratio: 24/25) {
-  .stadium-scene .arrow { top:46svh }
-
   .palace { mask-image:linear-gradient(transparent, black 12%, black 86%, transparent) }
 }
 .wide svg,.stadium svg { overflow:visible }
@@ -610,8 +613,9 @@ button:focus-visible { outline:2px solid white!important; outline-offset:4px!imp
   .controls nav { display:none }
 }
 @media (orientation:portrait) {
-  .cibeles-scene .arrow { top:70svh }
-  .cibeles-scene .stage::after { background:linear-gradient(transparent 69%, #000b 82%) }
+  .shot:not(.via) { overflow:hidden; mask-image:linear-gradient(transparent, black 10%, black 94%, transparent) }
+  .shot.stadium img,.shot.stadium svg,.shot.wide img { mask-image:none }
+  .framed-scene .stage::after { background:linear-gradient(transparent 69%, #000b 82%) }
 }
 @media(prefers-reduced-motion:reduce) {
   image,.fade-enter-active,.fade-leave-active { transition:none }
